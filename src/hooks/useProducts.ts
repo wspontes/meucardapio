@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { onSnapshot, collection, query, where } from 'firebase/firestore'
 import { db } from '@/firebase/config'
+import { productsService } from '@/services'
 import type { Product } from '@/types'
 
 interface UseProductsResult {
