@@ -64,6 +64,7 @@ export interface Product {
   price: number
   discountPrice?: number
   active: boolean
+  soldOut?: boolean
   customizable: boolean
   order?: number
   sizes?: Size[]

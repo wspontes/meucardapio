@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Plus, Pencil, Trash2, Copy, Search, Percent, DollarSign } from 'lucide-react'
+import { Plus, Pencil, Trash2, Copy, Search, Percent, DollarSign, Ban } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { productsService, categoriesService } from '@/services'
 import { resolveImageUrl } from '@/utils/resolveImageUrl'
@@ -53,6 +53,11 @@ export default function Products() {
       await productsService.delete(id)
       setProducts((prev) => prev.filter((p) => p.id !== id))
     }
+  }
+
+  const handleToggleSoldOut = async (id: string, current: boolean) => {
+    await productsService.update(id, { soldOut: !current })
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, soldOut: !current } : p)))
   }
 
   const confirmClone = async () => {
@@ -214,6 +219,11 @@ export default function Products() {
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${product.active ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
                       {product.active ? 'Ativo' : 'Inativo'}
                     </span>
+                    {product.soldOut && (
+                      <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium bg-red-500/20 text-red-400">
+                        Esgotado
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1.5 text-sm">
                     <span className="text-brand-white font-medium">{formatCurrency((product.discountPrice ?? 0) > 0 ? (product.discountPrice as number) : product.price)}</span>
@@ -222,6 +232,9 @@ export default function Products() {
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2 border-t border-border pt-3">
+                <button onClick={() => handleToggleSoldOut(product.id, product.soldOut ?? false)} className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${product.soldOut ? 'text-red-400 hover:bg-red-500/10' : 'text-muted hover:bg-surface-hover hover:text-brand-white'}`} title={product.soldOut ? 'Marcar como disponível' : 'Marcar como esgotado'}>
+                  <Ban size={15} />
+                </button>
                 <button onClick={() => navigate(`${prefix}/produtos/${product.id}/editar`)} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-brand-white transition-colors" title="Editar">
                   <Pencil size={15} />
                 </button>

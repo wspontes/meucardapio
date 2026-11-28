@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ShoppingCart, Star } from 'lucide-react'
+import { ShoppingCart, Star, Ban } from 'lucide-react'
 import { cn, formatCurrency, isJuiceProduct } from '@/utils'
 import { resolveImageUrl } from '@/utils/resolveImageUrl'
 import { Button } from '@/components/ui'
@@ -26,6 +26,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
   const { status } = useBusinessStatus()
   const price = product.discountPrice && product.discountPrice > 0 ? product.discountPrice : product.price
   const isJuice = isJuiceProduct(product.name)
+  const isSoldOut = product.soldOut === true
 
   const modals = (
     <>
@@ -77,12 +78,19 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
                 <img
                   src={resolveImageUrl(product.image)}
                   alt={product.name}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${isSoldOut ? 'opacity-40 grayscale' : ''}`}
                   loading="lazy"
                 />
               ) : (
                 <div className="flex h-full items-center justify-center text-muted">
                   <Star size={40} />
+                </div>
+              )}
+              {isSoldOut && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                  <span className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-bold text-white shadow-lg">
+                    ESGOTADO
+                  </span>
                 </div>
               )}
             </div>
@@ -108,8 +116,8 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
             </span>
           </div>
 
-          <Button size="sm" onClick={handleAddToCart} className="shrink-0">
-            {isJuice ? 'Escolher' : 'ADICIONAR'}
+          <Button size="sm" onClick={handleAddToCart} disabled={isSoldOut} className="shrink-0">
+            {isSoldOut ? 'ESGOTADO' : isJuice ? 'Escolher' : 'ADICIONAR'}
           </Button>
         </div>
         {modals}
@@ -130,7 +138,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
               <img
                 src={resolveImageUrl(product.image)}
                 alt={product.name}
-                className="h-full w-full object-cover"
+                className={`h-full w-full object-cover ${isSoldOut ? 'opacity-40 grayscale' : ''}`}
                 loading="lazy"
               />
             ) : (
@@ -158,8 +166,8 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
             <span className="text-right text-sm font-bold text-price-color md:text-lg">
               {formatCurrency(price)}
             </span>
-            <Button size="sm" onClick={handleAddToCart} className="h-7 px-3 text-[11px]">
-              {isJuice ? 'ESCOLHER' : 'ADICIONAR'}
+            <Button size="sm" onClick={handleAddToCart} disabled={isSoldOut} className="h-7 px-3 text-[11px]">
+              {isSoldOut ? 'ESGOTADO' : isJuice ? 'ESCOLHER' : 'ADICIONAR'}
             </Button>
           </div>
         </div>
