@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Plus, Pencil, Trash2, Copy, Search, Percent, DollarSign, Ban } from 'lucide-react'
+import { Plus, Pencil, Trash2, Copy, Search, Percent, DollarSign } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { productsService, categoriesService } from '@/services'
 import { resolveImageUrl } from '@/utils/resolveImageUrl'
@@ -232,8 +232,8 @@ export default function Products() {
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2 border-t border-border pt-3">
-                <button onClick={() => handleToggleSoldOut(product.id, product.soldOut ?? false)} className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${product.soldOut ? 'text-red-400 hover:bg-red-500/10' : 'text-muted hover:bg-surface-hover hover:text-brand-white'}`} title={product.soldOut ? 'Marcar como disponível' : 'Marcar como esgotado'}>
-                  <Ban size={15} />
+                <button onClick={() => handleToggleSoldOut(product.id, product.soldOut ?? false)} className={`flex h-9 items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors ${product.soldOut ? 'text-red-400 hover:bg-red-500/10' : 'text-muted hover:bg-surface-hover hover:text-brand-white'}`} title={product.soldOut ? 'Marcar como disponível' : 'Marcar como esgotado'}>
+                  {product.soldOut ? 'Disponível' : 'Esgotado'}
                 </button>
                 <button onClick={() => navigate(`${prefix}/produtos/${product.id}/editar`)} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-brand-white transition-colors" title="Editar">
                   <Pencil size={15} />
