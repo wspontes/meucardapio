@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { productsService } from '@/services'
+import { onSnapshot, collection, query, where } from 'firebase/firestore'
+import { db } from '@/firebase/config'
 import type { Product } from '@/types'
 
 interface UseProductsResult {
@@ -15,29 +16,31 @@ export function useProducts(categoryId?: string): UseProductsResult {
 
   useEffect(() => {
     let mounted = true
+    setLoading(true)
 
-    async function fetch() {
-      try {
-        setLoading(true)
-        const all = await productsService.getActiveProducts()
-        const filtered = categoryId
-          ? all.filter((p) => p.categoryId === categoryId)
-          : all
-        if (mounted) {
-          setProducts(filtered)
-          setError(null)
-        }
-      } catch (err) {
-        if (mounted) {
-          setError(err instanceof Error ? err.message : 'Erro ao carregar produtos')
-        }
-      } finally {
-        if (mounted) setLoading(false)
+    // Real-time: escuta mudanças (incluindo soldOut) sem precisar recarregar a página
+    const constraints = [where('active', '==', true)]
+    if (categoryId) constraints.push(where('categoryId', '==', categoryId))
+    const q = query(collection(db, 'products'), ...constraints)
+
+    const unsub = onSnapshot(q, (snapshot) => {
+      if (!mounted) return
+      const all = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Product))
+      const sorted = all.sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.name.localeCompare(b.name))
+      setProducts(sorted)
+      setError(null)
+      setLoading(false)
+    }, (err) => {
+      if (mounted) {
+        setError(err instanceof Error ? err.message : 'Erro ao carregar produtos')
+        setLoading(false)
       }
-    }
+    })
 
-    fetch()
-    return () => { mounted = false }
+    return () => {
+      mounted = false
+      unsub()
+    }
   }, [categoryId])
 
   return { products, loading, error }

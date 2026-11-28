@@ -123,6 +123,16 @@ export default function Checkout() {
       return
     }
     if (!paymentMethod) { setError('Selecione uma forma de pagamento'); return }
+    // Verifica se algum produto do carrinho ficou esgotado
+    try {
+      const { productsService } = await import('@/services')
+      const fresh = await productsService.getActiveProducts()
+      const soldOutItem = state.items.find((it) => fresh.find((p) => p.id === it.productId)?.soldOut)
+      if (soldOutItem) {
+        setError(`O produto "${soldOutItem.productName}" está esgotado. Remova-o do carrinho para continuar.`)
+        return
+      }
+    } catch { /* ignore */ }
     setSubmitting(true)
 
     setSubmitted(true)
