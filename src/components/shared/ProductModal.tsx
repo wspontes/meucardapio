@@ -21,7 +21,10 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
   const [showHoursModal, setShowHoursModal] = useState(false)
   const price = product.discountPrice && product.discountPrice > 0 ? product.discountPrice : product.price
 
+  const isSoldOut = product.soldOut === true
+
   const handleAddToCart = () => {
+    if (isSoldOut) return
     if (!status.isOpen) {
       setShowHoursModal(true)
       return
@@ -54,7 +57,7 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
           <img
             src={resolveImageUrl(product.image)}
             alt={product.name}
-            className="w-full max-h-[350px] object-contain bg-surface-hover"
+            className={`w-full max-h-[350px] object-contain bg-surface-hover ${isSoldOut ? 'opacity-40 grayscale' : ''}`}
             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
           />
         ) : (
@@ -74,10 +77,13 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
             <span className="text-2xl font-bold text-accent">{formatCurrency(price)}</span>
           </div>
 
-          <Button onClick={handleAddToCart} className="mt-5 w-full" size="lg">
+          <Button onClick={handleAddToCart} disabled={isSoldOut} className="mt-5 w-full" size="lg">
             <ShoppingCart size={18} />
-            Adicionar ao Carrinho
+            {isSoldOut ? 'ESGOTADO' : 'Adicionar ao Carrinho'}
           </Button>
+          {isSoldOut && (
+            <p className="mt-2 text-center text-xs text-red-400">Este produto está temporariamente indisponível.</p>
+          )}
         </div>
       </div>
       <OperatingHoursModal isOpen={showHoursModal} onClose={() => setShowHoursModal(false)} message={status.message} />

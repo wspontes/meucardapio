@@ -43,6 +43,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
+    if (isSoldOut) return
     if (!status.isOpen) {
       setShowHoursModal(true)
       return
@@ -67,7 +68,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
     return (
       <>
         <div
-          onClick={() => setShowModal(true)}
+          onClick={() => { if (!isSoldOut) setShowModal(true) }}
           className={cn(
             'group flex flex-col rounded-xl border border-border bg-surface transition-all duration-300 hover:border-accent/50 hover:shadow-lg hover:shadow-accent/5 cursor-pointer',
             className
@@ -131,7 +132,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
       <div className="border-b border-separator py-3 last:border-0">
         <div
           className="flex cursor-pointer items-start gap-3 md:gap-4"
-          onClick={() => setShowModal(true)}
+          onClick={() => { if (!isSoldOut) setShowModal(true) }}
         >
           <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-surface-hover md:h-[90px] md:w-[90px]">
             {product.image ? (
