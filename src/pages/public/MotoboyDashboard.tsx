@@ -526,17 +526,13 @@ function DeliveryCard({
           <p className="text-xs text-muted">#{order.id.slice(0, 8)}</p>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+          <span className={"shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium " + (
             order.status === 'delivered' ? 'bg-green-500/10 text-green-400' :
             order.status === 'cancelled' ? 'bg-red-500/10 text-red-400' :
             isMine ? 'bg-accent/10 text-accent' :
             'bg-blue-500/10 text-blue-400'
-          }`}>
-            {order.status === 'delivered' ? (isPickup ? 'Retirado' : 'Entregue') :
-             order.status === 'cancelled' ? 'Cancelado' :
-             isMine ? 'Seu pedido' :
-             isAvailable ? 'Disponível' :
-             `Atribuído a ${order.motoboyName || 'outro'}`
+          )}>
+            {order.status === 'delivered' ? (isPickup ? 'Retirado' : 'Entregue') : order.status === 'cancelled' ? 'Cancelado' : isMine ? 'Seu pedido' : isAvailable ? 'Disponivel' : ('Atribuido a ' + (order.motoboyName || 'outro'))}
           </span>
         </div>
       </div>
