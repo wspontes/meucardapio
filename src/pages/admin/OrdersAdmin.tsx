@@ -176,7 +176,7 @@ export default function OrdersAdmin() {
   const assignMotoboy = async (motoboy: Motoboy) => {
     if (!motoboyModalOrder) return
     const order = motoboyModalOrder
-    await ordersService.update(order.id, { motoboyId: motoboy.id, motoboyName: motoboy.name } as Partial<Order>)
+    await ordersService.update(order.id, { motoboyId: motoboy.id, motoboyName: motoboy.name, claimedAt: new Date().toISOString() } as Partial<Order>)
     setMotoboyModalOrder(null)
     const digits = motoboy.phone.replace(/\D/g, '')
     const fullPhone = digits.length <= 11 ? `55${digits}` : digits
@@ -513,7 +513,19 @@ function OrderCard({ order, advanceStatus, confirmPayment, onConfirmPayment, bac
                 {order.paymentConfirmedAt && <span className="ml-1">({new Date(order.paymentConfirmedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})</span>}
               </span>
             )}
-            {order.motoboyName && (
+            {order.status === 'outForDelivery' && !isPickup && (
+              order.motoboyName ? (
+                <span className="flex items-center gap-1 text-accent font-medium">
+                  <Bike size={11} />{order.motoboyName}
+                  {order.claimedAt && <span className="text-[10px] text-muted ml-1">· {new Date(order.claimedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>}
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 text-yellow-400 font-medium">
+                  <Bike size={11} />Disponível
+                </span>
+              )
+            )}
+            {order.status !== 'outForDelivery' && order.motoboyName && (
               <span className="flex items-center gap-1 text-accent font-medium"><Bike size={11} />{order.motoboyName}</span>
             )}
             {order.paymentMethod === 'cash' && order.changeNeeded && order.changeFor && (

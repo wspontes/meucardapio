@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { doc, getDoc, updateDoc, onSnapshot, collection, query, where } from 'firebase/firestore'
+import { useParams } from 'react-router-dom'
+import { doc, getDoc, updateDoc, onSnapshot, collection, query, where, runTransaction } from 'firebase/firestore'
 import { db } from '@/firebase/config'
-import { Bike, Phone, MapPin, CheckCircle, LogOut, Navigation, Route, Loader2, AlertTriangle, Package, Clock, Banknote, Coins, XCircle, Bell } from 'lucide-react'
+import { Bike, Phone, MapPin, CheckCircle, LogOut, Navigation, Route, Loader2, AlertTriangle, Package, Clock, Banknote, Coins, XCircle, Bell, Hand } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { useStore } from '@/contexts/StoreContext'
 import { useSettings } from '@/hooks'
@@ -47,6 +47,7 @@ export default function MotoboyDashboard() {
   const [loading, setLoading] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [newCount, setNewCount] = useState(0)
+  const [claimingId, setClaimingId] = useState<string | null>(null)
 
   // Route optimization state
   const [routeLoading, setRouteLoading] = useState(false)
@@ -57,6 +58,7 @@ export default function MotoboyDashboard() {
 
   const prevOrderIds = useRef<Set<string>>(new Set())
   const audioWarmed = useRef(false)
+  const initialized = useRef(false)
 
   // Warm audio on first interaction
   useEffect(() => {
@@ -89,23 +91,24 @@ export default function MotoboyDashboard() {
   useEffect(() => {
     if (!motoboy || !store?.id) return
     setLoading(true)
-    const q = query(
-      collection(db, 'orders'),
-      where('storeId', '==', store.id),
-      where('motoboyId', '==', motoboy.id)
-    )
+    const q = query(collection(db, 'orders'), where('storeId', '==', store.id))
     const unsub = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Order))
       const sorted = data.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 
-      // Detect new orders
-      const currentIds = new Set(sorted.filter((o) => o.status === 'outForDelivery').map((o) => o.id))
+      // Detect new available orders (outForDelivery, not assigned to anyone or to me)
+      const currentIds = new Set(
+        sorted
+          .filter((o) => o.status === 'outForDelivery' && (!o.motoboyId || o.motoboyId === motoboy.id))
+          .map((o) => o.id)
+      )
       const newOnes = [...currentIds].filter((id) => !prevOrderIds.current.has(id))
-      if (newOnes.length > 0 && prevOrderIds.current.size > 0) {
+      if (newOnes.length > 0 && initialized.current) {
         playBeep()
         try { navigator.vibrate?.([200, 100, 200]) } catch { /* ignore */ }
         setNewCount((c) => c + newOnes.length)
       }
+      if (!initialized.current) initialized.current = true
       prevOrderIds.current = currentIds
 
       setOrders(sorted)
@@ -133,7 +136,6 @@ export default function MotoboyDashboard() {
     }
     setLoginLoading(true)
     try {
-      // Search motoboys by phone (normalize)
       const { getDocs, collection: col } = await import('firebase/firestore')
       const snap = await getDocs(col(db, 'motoboys'))
       const found = snap.docs
@@ -148,7 +150,6 @@ export default function MotoboyDashboard() {
         setLoginError('Motoboy inativo. Contate o administrador.')
         return
       }
-      // Migração: garante storeId para motoboys antigos
       if (!found.storeId && store?.id) {
         try {
           const { doc: d, updateDoc } = await import('firebase/firestore')
@@ -171,6 +172,38 @@ export default function MotoboyDashboard() {
     setOrders([])
     localStorage.removeItem(MOTOBOW_KEY)
     setNewCount(0)
+    prevOrderIds.current = new Set()
+    initialized.current = false
+  }
+
+  const claimOrder = async (orderId: string) => {
+    if (!motoboy) return
+    setClaimingId(orderId)
+    try {
+      const ref = doc(db, 'orders', orderId)
+      await runTransaction(db, async (transaction) => {
+        const snap = await transaction.get(ref)
+        if (!snap.exists()) throw new Error('Pedido não encontrado')
+        const data = snap.data() as Order
+        if (data.motoboyId && data.motoboyId !== motoboy.id) {
+          throw new Error('already-taken')
+        }
+        transaction.update(ref, {
+          motoboyId: motoboy.id,
+          motoboyName: motoboy.name,
+          claimedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        })
+      })
+      try { navigator.vibrate?.([100]) } catch { /* ignore */ }
+    } catch (err) {
+      const msg = err instanceof Error && err.message === 'already-taken'
+        ? 'Este pedido já foi pego por outro motoboy.'
+        : 'Erro ao pegar o pedido. Tente novamente.'
+      alert(msg)
+    } finally {
+      setClaimingId(null)
+    }
   }
 
   const markDelivered = async (orderId: string) => {
@@ -185,8 +218,14 @@ export default function MotoboyDashboard() {
     }
   }
 
-  const activeOrders = orders.filter((o) => o.status === 'outForDelivery')
-  const historyOrders = orders.filter((o) => o.status === 'delivered' || o.status === 'cancelled')
+  // Filter orders: show outForDelivery that are unassigned or assigned to this motoboy
+  const activeOrders = orders.filter((o) =>
+    o.status === 'outForDelivery' &&
+    (!o.motoboyId || o.motoboyId === motoboy?.id)
+  )
+  const historyOrders = orders.filter((o) =>
+    (o.status === 'delivered' || o.status === 'cancelled') && o.motoboyId === motoboy?.id
+  )
 
   const handleOptimizeRoute = async () => {
     if (activeOrders.length < 2) return
@@ -194,7 +233,6 @@ export default function MotoboyDashboard() {
     setRouteError('')
     setShowRoute(true)
     try {
-      // Get current position
       let origin: LatLng
       try {
         const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
@@ -202,7 +240,6 @@ export default function MotoboyDashboard() {
         })
         origin = { lat: pos.coords.latitude, lng: pos.coords.longitude }
       } catch {
-        // Fallback: use store address (geocode it)
         if (settings?.address) {
           const { geocodeAddress } = await import('@/utils/routeOptimizer')
           const geo = await geocodeAddress(settings.address)
@@ -213,7 +250,6 @@ export default function MotoboyDashboard() {
         }
       }
 
-      // Build stops from active orders
       const stops = activeOrders.map((o) => {
         const addr = o.deliveryAddress
         const addressStr = addr
@@ -233,6 +269,13 @@ export default function MotoboyDashboard() {
       setRouteLoading(false)
     }
   }
+
+  // Auto-recalculate route when active orders change (if route is shown)
+  useEffect(() => {
+    if (!showRoute || activeOrders.length < 2) return
+    handleOptimizeRoute()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeOrders.length])
 
   // Login screen
   if (!motoboy) {
@@ -322,7 +365,7 @@ export default function MotoboyDashboard() {
       <div className="mb-6 grid grid-cols-2 gap-3">
         <div className="rounded-xl border border-border bg-surface p-4">
           <p className="text-xs text-muted mb-1">Entregas realizadas</p>
-          <p className="text-2xl font-bold text-green-400">{orders.filter((o) => o.status === 'delivered').length}</p>
+          <p className="text-2xl font-bold text-green-400">{orders.filter((o) => o.status === 'delivered' && o.motoboyId === motoboy.id).length}</p>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4">
           <p className="text-xs text-muted mb-1">Pendentes</p>
@@ -409,16 +452,23 @@ export default function MotoboyDashboard() {
       ) : activeOrders.length === 0 && !showHistory ? (
         <div className="rounded-xl border border-border bg-surface p-10 text-center mt-4">
           <Package size={48} className="mx-auto mb-4 text-muted" />
-          <p className="text-muted">Nenhuma entrega atribuída no momento.</p>
+          <p className="text-muted">Nenhuma entrega disponível no momento.</p>
         </div>
       ) : (
         <div className="space-y-6">
           {activeOrders.length > 0 && (
             <div>
-              <h2 className="mb-3 text-sm font-semibold text-accent">Entregas pendentes ({activeOrders.length})</h2>
+              <h2 className="mb-3 text-sm font-semibold text-accent">Entregas disponíveis ({activeOrders.length})</h2>
               <div className="space-y-3">
                 {activeOrders.map((order) => (
-                  <DeliveryCard key={order.id} order={order} onDeliver={markDelivered} />
+                  <DeliveryCard
+                    key={order.id}
+                    order={order}
+                    motoboyId={motoboy.id}
+                    onClaim={claimOrder}
+                    onDeliver={markDelivered}
+                    claiming={claimingId === order.id}
+                  />
                 ))}
               </div>
             </div>
@@ -435,7 +485,7 @@ export default function MotoboyDashboard() {
               {showHistory && (
                 <div className="space-y-3 opacity-60">
                   {historyOrders.map((order) => (
-                    <DeliveryCard key={order.id} order={order} onDeliver={markDelivered} readonly />
+                    <DeliveryCard key={order.id} order={order} motoboyId={motoboy.id} readonly />
                   ))}
                 </div>
               )}
@@ -447,10 +497,26 @@ export default function MotoboyDashboard() {
   )
 }
 
-function DeliveryCard({ order, onDeliver, readonly }: { order: Order; onDeliver: (id: string) => void; readonly?: boolean }) {
+function DeliveryCard({
+  order,
+  motoboyId,
+  onClaim,
+  onDeliver,
+  claiming,
+  readonly,
+}: {
+  order: Order
+  motoboyId: string
+  onClaim?: (id: string) => void
+  onDeliver?: (id: string) => void
+  claiming?: boolean
+  readonly?: boolean
+}) {
   const isPickup = order.deliveryType === 'pickup'
   const addr = order.deliveryAddress
   const payLabel = order.paymentMethod === 'pix' ? 'PIX' : order.paymentMethod === 'cash' ? 'Dinheiro' : order.paymentMethod === 'card' ? 'Cartão' : order.paymentMethod
+  const isMine = order.motoboyId === motoboyId
+  const isAvailable = !order.motoboyId
 
   return (
     <div className="rounded-xl border border-border bg-surface p-4">
@@ -459,15 +525,20 @@ function DeliveryCard({ order, onDeliver, readonly }: { order: Order; onDeliver:
           <p className="text-sm font-medium text-brand-white">{order.customerName}</p>
           <p className="text-xs text-muted">#{order.id.slice(0, 8)}</p>
         </div>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
-          order.status === 'delivered' ? 'bg-green-500/10 text-green-400' :
-          order.status === 'cancelled' ? 'bg-red-500/10 text-red-400' :
-          'bg-purple-500/10 text-purple-400'
-        }`}>
-          {order.status === 'delivered' ? (isPickup ? 'Retirado' : 'Entregue') :
-           order.status === 'cancelled' ? 'Cancelado' :
-           isPickup ? 'Pronto p/ retirada' : 'Saiu p/ entrega'}
-        </span>
+        <div className="flex flex-col items-end gap-1">
+          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+            order.status === 'delivered' ? 'bg-green-500/10 text-green-400' :
+            order.status === 'cancelled' ? 'bg-red-500/10 text-red-400' :
+            isMine ? 'bg-accent/10 text-accent' :
+            'bg-blue-500/10 text-blue-400'
+          }`}>
+            {order.status === 'delivered' ? (isPickup ? 'Retirado' : 'Entregue') :
+             order.status === 'cancelled' ? 'Cancelado' :
+             isMine ? 'Seu pedido' :
+             isAvailable ? 'Disponível' :
+             `Atribuído a ${order.motoboyName || 'outro'}`
+          </span>
+        </div>
       </div>
 
       <div className="space-y-1 text-sm mb-3">
@@ -478,10 +549,11 @@ function DeliveryCard({ order, onDeliver, readonly }: { order: Order; onDeliver:
 
       {addr && (
         <div className="rounded-lg bg-surface-hover p-3 mb-3 text-sm">
-          <p className="font-medium text-brand-white">{addr.street}, {addr.number}</p>
+          <p className="font-bold text-brand-white">{addr.street}, {addr.number}</p>
           {addr.complement && <p className="text-xs text-muted">{addr.complement}</p>}
           {addr.reference && <p className="text-xs text-muted">Ref: {addr.reference}</p>}
-          <p className="text-xs text-muted">{addr.neighborhood} - {addr.city}</p>
+          <p className="text-sm font-semibold text-brand-white mt-1">{addr.neighborhood}</p>
+          <p className="text-xs text-muted">{addr.city}</p>
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${addr.street}, ${addr.number} - ${addr.neighborhood}, ${addr.city}`)}`}
             target="_blank"
@@ -502,9 +574,19 @@ function DeliveryCard({ order, onDeliver, readonly }: { order: Order; onDeliver:
         <span className="text-brand-white font-semibold ml-auto">{formatCurrency(order.total)}</span>
       </div>
 
-      {!readonly && order.status === 'outForDelivery' && (
+      {!readonly && isAvailable && (
         <Button
-          onClick={() => onDeliver(order.id)}
+          onClick={() => onClaim?.(order.id)}
+          disabled={claiming}
+          className="w-full text-sm bg-blue-600 hover:bg-blue-700"
+        >
+          {claiming ? <Loader2 size={16} className="animate-spin" /> : <Hand size={16} />}
+          {claiming ? 'Pegando...' : 'Pegar este pedido'}
+        </Button>
+      )}
+      {!readonly && isMine && order.status === 'outForDelivery' && (
+        <Button
+          onClick={() => onDeliver?.(order.id)}
           className="w-full text-sm bg-green-600 hover:bg-green-700"
         >
           <CheckCircle size={16} />

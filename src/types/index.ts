@@ -138,6 +138,7 @@ export interface Order {
   deliveryTime?: number
   motoboyId?: string
   motoboyName?: string
+  claimedAt?: string
   rating?: {
     stars: number
     comment?: string
