@@ -65,8 +65,9 @@ export default function OrderConfirmed() {
   }, [paramOrderId, initialOrder?.id])
 
   useEffect(() => {
-    const oid = orderIdRef.current
+    const oid = paramOrderId || (initialOrder?.id as string) || orderIdRef.current || sessionStorage.getItem(ORDER_ID_KEY) || ''
     if (!oid) return
+    orderIdRef.current = oid
 
     const unsub = onSnapshot(doc(db, 'orders', oid), (snap) => {
       if (snap.exists()) {
@@ -97,14 +98,30 @@ export default function OrderConfirmed() {
         prevStatus.current = newStatus
         setOrder(data as Record<string, unknown>)
       }
+    }, (err) => {
+      console.error('onSnapshot error:', err)
     })
-
+ 
     if ('Notification' in window && Notification.permission === 'default') {
       Notification.requestPermission()
     }
 
     return () => unsub()
-  }, [showToast])
+  }, [paramOrderId, initialOrder?.id, showToast])
+
+  // Fallback: se o onSnapshot não disparar, busca o pedido manualmente
+  useEffect(() => {
+    const oid = orderIdRef.current
+    if (!oid) return
+    const timer = setTimeout(() => {
+      getDoc(doc(db, 'orders', oid)).then((snap) => {
+        if (snap.exists()) {
+          setOrder({ id: snap.id, ...snap.data() } as Record<string, unknown>)
+        }
+      }).catch(() => {})
+    }, 3000)
+    return () => clearTimeout(timer)
+  }, [paramOrderId, initialOrder?.id])
 
   useEffect(() => {
     if (!order && orderIdRef.current) {
@@ -316,9 +333,27 @@ export default function OrderConfirmed() {
         <div className="mt-6 rounded-xl border border-border bg-surface p-4 md:p-6 text-left">
           <div className="mb-4 flex items-center justify-between">
             <span className="text-xs md:text-sm text-muted">Status do pedido</span>
-            <span className={`text-xs font-medium ${currentStatus === 'waitingPayment' ? 'text-yellow-400' : currentStatus === 'cancelled' ? 'text-red-400' : 'text-green-400'}`}>
-              {statusLabel}
-            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  const oid = orderIdRef.current
+                  if (oid) {
+                    getDoc(doc(db, 'orders', oid)).then((snap) => {
+                      if (snap.exists()) {
+                        setOrder({ id: snap.id, ...snap.data() } as Record<string, unknown>)
+                      }
+                    }).catch(() => {})
+                  }
+                }}
+                className="flex h-6 w-6 items-center justify-center rounded-md text-muted hover:text-brand-white transition-colors"
+                title="Atualizar status"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              </button>
+              <span className={`text-xs font-medium ${currentStatus === 'waitingPayment' ? 'text-yellow-400' : currentStatus === 'cancelled' ? 'text-red-400' : 'text-green-400'}`}>
+                {statusLabel}
+              </span>
+            </div>
           </div>
           <div className="space-y-4">
             {visibleSteps.map((step) => {
