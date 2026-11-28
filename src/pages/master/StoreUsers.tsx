@@ -34,6 +34,7 @@ export default function StoreUsers() {
   const [creating, setCreating] = useState(false)
   const [resetting, setResetting] = useState(false)
   const [showPassword, setShowPassword] = useState<string | null>(null)
+  const [resetModal, setResetModal] = useState<{ userId: string; mode: 'random' | 'manual'; password: string } | null>(null)
   const [errorCard, setErrorCard] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [newUser, setNewUser] = useState({ name: '', email: '', password: '', role: 'attendant' as UserRole })
@@ -84,18 +85,31 @@ export default function StoreUsers() {
     setUsers((prev) => prev.filter((u) => u.id !== userId))
   }
 
-  const resetPassword = async (userId: string) => {
-    if (!window.confirm('Redefinir senha deste usuário? Uma nova senha será gerada.')) return
-    setResetting(true)
+  const openResetModal = (userId: string) => {
+    setResetModal({ userId, mode: 'random', password: '' })
     setShowPassword(null)
+  }
+
+  const confirmResetPassword = async () => {
+    if (!resetModal) return
+    if (resetModal.mode === 'manual' && resetModal.password.length < 6) {
+      setErrorCard('A senha deve ter pelo menos 6 caracteres')
+      setTimeout(() => setErrorCard(null), 4000)
+      return
+    }
+    setResetting(true)
     try {
       const res = await fetch('/api/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid: userId }),
+        body: JSON.stringify({
+          uid: resetModal.userId,
+          password: resetModal.mode === 'manual' ? resetModal.password : undefined,
+        }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Erro ao redefinir senha')
+      setResetModal(null)
       setShowPassword(data.password)
     } catch (err: unknown) {
       const error = err as { message?: string }
@@ -213,7 +227,7 @@ export default function StoreUsers() {
                   <td className="px-4 py-3 text-center">
                     <div className="flex items-center justify-center gap-2">
                       <button
-                        onClick={() => resetPassword(u.id)}
+                        onClick={() => openResetModal(u.id)}
                         disabled={resetting}
                         className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted hover:bg-accent/10 hover:text-accent transition-colors disabled:opacity-50"
                         title="Redefinir senha"
@@ -247,6 +261,63 @@ export default function StoreUsers() {
             <p className="mb-4 text-sm text-muted">{errorCard}</p>
             <div className="flex justify-end">
               <Button size="sm" variant="ghost" onClick={() => setErrorCard(null)}>Fechar</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {resetModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" onClick={() => setResetModal(null)}>
+          <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-brand-white">
+              <KeyRound size={16} className="text-accent" />
+              Redefinir senha
+            </div>
+            <p className="mb-4 text-xs text-muted">Escolha como a nova senha será definida.</p>
+
+            <div className="mb-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setResetModal({ ...resetModal, mode: 'random', password: '' })}
+                className={`flex-1 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                  resetModal.mode === 'random' ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-surface-hover text-muted hover:text-brand-white'
+                }`}
+              >
+                Senha aleatória
+              </button>
+              <button
+                type="button"
+                onClick={() => setResetModal({ ...resetModal, mode: 'manual' })}
+                className={`flex-1 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                  resetModal.mode === 'manual' ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-surface-hover text-muted hover:text-brand-white'
+                }`}
+              >
+                Definir manualmente
+              </button>
+            </div>
+
+            {resetModal.mode === 'manual' && (
+              <div className="mb-4">
+                <Input
+                  label="Nova senha (mín. 6 caracteres)"
+                  type="password"
+                  value={resetModal.password}
+                  onChange={(e) => setResetModal({ ...resetModal, password: e.target.value })}
+                  placeholder="Digite a nova senha"
+                />
+              </div>
+            )}
+
+            {resetModal.mode === 'random' && (
+              <p className="mb-4 text-xs text-muted">Uma senha aleatória de 8 caracteres será gerada e exibida para você copiar.</p>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setResetModal(null)} disabled={resetting}>Cancelar</Button>
+              <Button size="sm" onClick={confirmResetPassword} loading={resetting} disabled={resetting}>
+                <KeyRound size={14} />
+                {resetting ? 'Redefinindo...' : 'Redefinir'}
+              </Button>
             </div>
           </div>
         </div>
