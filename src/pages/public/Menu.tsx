@@ -86,6 +86,7 @@ export default function Menu() {
 
   const handleLinkedProductClick = () => {
     if (!linkedProduct) return
+    if (linkedProduct.soldOut) return
     if (!status.isOpen) {
       setShowHoursModal(true)
       return

@@ -80,7 +80,7 @@ export function HomeBoard() {
               >
                 <span
                   className="min-w-0 flex-1 cursor-pointer break-words hover:underline"
-                  onClick={() => setSelectedProduct(p)}
+                  onClick={() => { if (!p.soldOut) setSelectedProduct(p) }}
                 >
                   {p.name}
                 </span>
