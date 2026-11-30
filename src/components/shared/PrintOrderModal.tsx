@@ -135,7 +135,7 @@ export function PrintOrderModal({ order, storeName = 'MeuCardapio', initialMotob
           </div>
         )}
 
-        <pre className="mb-4 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-black p-3 font-mono text-xs leading-5 text-white">
+        <pre className="mb-4 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-black p-3 font-mono text-xs leading-7 text-white">
           {text}
         </pre>
 
