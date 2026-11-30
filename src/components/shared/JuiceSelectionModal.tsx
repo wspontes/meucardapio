@@ -33,7 +33,8 @@ export function JuiceSelectionModal({ product, onClose }: JuiceSelectionModalPro
   const price = product.discountPrice && product.discountPrice > 0 ? product.discountPrice : product.price
   const ingredients = product.ingredients ?? []
 
-  const LEITE_SURCHARGE = 2
+  const isJarra = product.name.toLowerCase().includes('jarra')
+  const LEITE_SURCHARGE = isJarra ? 4 : 2
   const totalPrice = price + (selectedBase === 'leite' ? LEITE_SURCHARGE : 0)
   const hasFlavors = ingredients.length > 0
   // Produto sem sabores cadastrados ainda pode ser adicionado diretamente.

@@ -82,7 +82,9 @@ const axisTick = { fill: CHART.label, fontSize: 10 }
 export default function Dashboard() {
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
-  const [dateRange, setDateRange] = useState<'today' | 'week' | 'month'>('today')
+  const [dateRange, setDateRange] = useState<'today' | 'yesterday' | 'week' | 'month' | 'custom'>('today')
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
   const [topSort, setTopSort] = useState<'qty' | 'revenue'>('qty')
   const [analytics, setAnalytics] = useState<AnalyticsData>({ totalVisits: 0, monthlyVisits: 0, todayVisits: 0, currentMonth: '', currentDay: '' })
 
@@ -97,8 +99,13 @@ export default function Dashboard() {
       }
       try {
         const now = new Date()
-        const cur = getPeriodRange(dateRange, now, 0)
-        const prev = getPeriodRange(dateRange, now, -1)
+        const custom = dateRange === 'custom' && customStart && customEnd
+          ? { start: new Date(customStart + 'T00:00:00'), end: new Date(customEnd + 'T23:59:59') }
+          : undefined
+        const cur = getPeriodRange(dateRange, now, 0, custom)
+        const prev = dateRange === 'custom'
+          ? { start: new Date(0), end: new Date(0) }
+          : getPeriodRange(dateRange, now, -1)
         let scoped: Order[]
         try {
           // Lê somente os dois períodos (atual + anterior) do Firestore.
@@ -119,11 +126,16 @@ export default function Dashboard() {
       }
     }
     load()
-  }, [dateRange])
+  }, [dateRange, customStart, customEnd])
 
   const now = new Date()
-  const curRange = getPeriodRange(dateRange, now, 0)
-  const prevRange = getPeriodRange(dateRange, now, -1)
+  const custom = dateRange === 'custom' && customStart && customEnd
+    ? { start: new Date(customStart + 'T00:00:00'), end: new Date(customEnd + 'T23:59:59') }
+    : undefined
+  const curRange = getPeriodRange(dateRange, now, 0, custom)
+  const prevRange = dateRange === 'custom'
+    ? { start: new Date(0), end: new Date(0) }
+    : getPeriodRange(dateRange, now, -1)
 
   const filteredOrders = orders.filter((o) => inPeriod(o.createdAt, curRange))
   const previousOrders = orders.filter((o) => inPeriod(o.createdAt, prevRange))
@@ -237,23 +249,44 @@ export default function Dashboard() {
               : `${analytics.monthlyVisits} acessos este mês`}
           </p>
         </div>
-        <div className="flex w-full gap-1 self-start rounded-lg border border-border bg-surface p-1 sm:w-auto" role="group" aria-label="Período do dashboard">
-          {([
-            { key: 'today', label: 'Hoje' },
-            { key: 'week', label: 'Semana' },
-            { key: 'month', label: 'Mês' },
-          ] as const).map((opt) => (
-            <button
-              key={opt.key}
-              onClick={() => setDateRange(opt.key)}
-              aria-pressed={dateRange === opt.key}
-              className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:flex-none ${
-                dateRange === opt.key ? 'bg-accent text-white' : 'text-muted hover:bg-surface-hover hover:text-brand-white'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="flex flex-col gap-2 self-start sm:w-auto">
+          <div className="flex w-full gap-1 rounded-lg border border-border bg-surface p-1 sm:w-auto" role="group" aria-label="Período do dashboard">
+            {([
+              { key: 'today', label: 'Hoje' },
+              { key: 'yesterday', label: 'Ontem' },
+              { key: 'week', label: 'Semana' },
+              { key: 'month', label: 'Mês' },
+              { key: 'custom', label: 'Personalizado' },
+            ] as const).map((opt) => (
+              <button
+                key={opt.key}
+                onClick={() => setDateRange(opt.key)}
+                aria-pressed={dateRange === opt.key}
+                className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:flex-none ${
+                  dateRange === opt.key ? 'bg-accent text-white' : 'text-muted hover:bg-surface-hover hover:text-brand-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          {dateRange === 'custom' && (
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                value={customStart}
+                onChange={(e) => setCustomStart(e.target.value)}
+                className="rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-brand-white"
+              />
+              <span className="text-xs text-muted">até</span>
+              <input
+                type="date"
+                value={customEnd}
+                onChange={(e) => setCustomEnd(e.target.value)}
+                className="rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-brand-white"
+              />
+            </div>
+          )}
         </div>
       </div>
 

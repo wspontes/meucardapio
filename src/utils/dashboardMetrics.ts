@@ -1,4 +1,4 @@
-export type Period = 'today' | 'week' | 'month'
+export type Period = 'today' | 'yesterday' | 'week' | 'month' | 'custom'
 
 export interface PeriodRange {
   start: Date
@@ -25,7 +25,9 @@ function spMidnightUTC(y: number, m: number, d: number): Date {
  * solicitado, no fuso America/Sao_Paulo. `shift` desloca o período
  * (-1 = período anterior equivalente).
  */
-export function getPeriodRange(period: Period, now: Date, shift = 0): PeriodRange {
+export interface CustomRange { start: Date; end: Date }
+
+export function getPeriodRange(period: Period, now: Date, shift = 0, custom?: CustomRange): PeriodRange {
   const sp = toSaoPaulo(now)
   const y = sp.getFullYear()
   const m = sp.getMonth()
@@ -36,6 +38,16 @@ export function getPeriodRange(period: Period, now: Date, shift = 0): PeriodRang
     const start = spMidnightUTC(y, m, d + shift)
     const end = spMidnightUTC(y, m, d + shift + 1)
     return { start, end }
+  }
+
+  if (period === 'yesterday') {
+    const start = spMidnightUTC(y, m, d - 1 + shift)
+    const end = spMidnightUTC(y, m, d + shift)
+    return { start, end }
+  }
+
+  if (period === 'custom' && custom) {
+    return { start: custom.start, end: custom.end }
   }
 
   if (period === 'week') {
