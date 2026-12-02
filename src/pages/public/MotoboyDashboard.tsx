@@ -193,8 +193,7 @@ export default function MotoboyDashboard() {
           motoboyName: motoboy.name,
           claimedAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
-          // Quando o motoboy pega o pedido, muda o status para "Saiu para entrega"
-          status: data.status === 'accepted' ? 'outForDelivery' : data.status,
+          // Status não muda aqui. O admin controla quando avança para 'outForDelivery'
         })
       })
       try { navigator.vibrate?.([100]) } catch { /* ignore */ }
