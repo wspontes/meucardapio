@@ -121,7 +121,6 @@ export default function Seed() {
           categoryId: catIdBySlug[p.categorySlug],
           price: p.price,
           active: true,
-          customizable: !['bebida', 'sobremesa'].includes(p.categorySlug),
         })
       }
 

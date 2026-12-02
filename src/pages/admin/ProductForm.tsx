@@ -24,7 +24,6 @@ interface ProductFormData {
   order: string
   active: boolean
   ingredients: IngredientForm[]
-  customizable: boolean
 }
 
 const EMPTY_INGREDIENT: IngredientForm = { id: '', name: '', removable: true, extraPrice: '0' }
@@ -46,7 +45,6 @@ export default function ProductForm() {
     order: '',
     active: true,
     ingredients: [EMPTY_INGREDIENT],
-    customizable: false,
   })
 
   useEffect(() => {
@@ -69,7 +67,6 @@ export default function ProductForm() {
               removable: ing.removable,
               extraPrice: String(ing.extraPrice),
             })) || [EMPTY_INGREDIENT],
-            customizable: product.customizable ?? false,
           })
         }
       }).catch(() => {})
@@ -126,7 +123,6 @@ export default function ProductForm() {
       active: form.active,
       sizes: [],
       ingredients: cleanIngredients,
-      customizable: form.customizable,
     }
 
     try {
@@ -246,10 +242,6 @@ export default function ProductForm() {
         </div>
 
         <div className="flex flex-wrap items-center gap-6">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={form.customizable} onChange={(e) => setForm({ ...form, customizable: e.target.checked })} className="h-4 w-4 rounded border-border bg-surface text-accent focus:ring-accent" />
-            <span className="text-sm text-brand-white">Produto personalizável</span>
-          </label>
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} className="h-4 w-4 rounded border-border bg-surface text-accent focus:ring-accent" />
             <span className="text-sm text-brand-white">Ativo</span>

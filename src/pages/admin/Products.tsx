@@ -74,7 +74,6 @@ export default function Products() {
         image: product.image,
         order: products.length + 1,
         active: false,
-        customizable: product.customizable,
         sizes: [],
         ingredients: product.ingredients,
       })

@@ -65,7 +65,6 @@ export interface Product {
   discountPrice?: number
   active: boolean
   soldOut?: boolean
-  customizable: boolean
   order?: number
   sizes?: Size[]
   ingredients?: ProductIngredient[]
