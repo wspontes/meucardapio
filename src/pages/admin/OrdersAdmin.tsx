@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams } from 'react-router-dom'
-import { ChefHat, XCircle, ArrowLeft, MessageSquare, CheckCircle, Search, User as UserIcon, Clock, Banknote, Bell, ChevronDown, ChevronUp, AlertTriangle, Bike, Monitor, Printer } from 'lucide-react'
+import { ChefHat, XCircle, ArrowLeft, MessageSquare, CheckCircle, Search, User as UserIcon, Clock, Banknote, Bell, ChevronDown, ChevronUp, AlertTriangle, Bike, Monitor, Printer, VolumeX } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { PrintOrderModal } from '@/components/shared/PrintOrderModal'
 import { ordersService, motoboysService } from '@/services'
@@ -240,10 +240,21 @@ export default function OrdersAdmin() {
           <h1 className="text-xl md:text-2xl font-bold text-brand-white">Pedidos</h1>
           <p className="text-xs md:text-sm text-muted mt-0.5">{orders.length} pedidos no total</p>
         </div>
-        <a href={`/${slug}/cozinha`} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-brand-white transition-colors hover:bg-surface-hover">
-          <Monitor size={16} className="text-accent" />
-          <span className="hidden sm:inline">Tela Cozinha</span>
-        </a>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('stop-order-alert'))}
+            title="Parar som de notificação"
+            className="flex shrink-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-brand-white transition-colors hover:bg-surface-hover"
+          >
+            <VolumeX size={16} className="text-accent" />
+            <span className="hidden sm:inline">Parar som</span>
+          </button>
+          <a href={`/${slug}/cozinha`} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-brand-white transition-colors hover:bg-surface-hover">
+            <Monitor size={16} className="text-accent" />
+            <span className="hidden sm:inline">Tela Cozinha</span>
+          </a>
+        </div>
       </div>
 
       <div className="mb-4">

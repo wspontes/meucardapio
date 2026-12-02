@@ -128,6 +128,12 @@ export function useOrderNotification() {
     stopFlashingTitle()
   }
 
+  // Parada manual também via evento global (botão "Parar som" em qualquer tela)
+  useEffect(() => {
+    window.addEventListener('stop-order-alert', stopAlert)
+    return () => window.removeEventListener('stop-order-alert', stopAlert)
+  }, [])
+
   // Aquece áudio na primeira interação do usuário + pede permissão de Notification
   useEffect(() => {
     const warm = () => {
