@@ -101,7 +101,8 @@ export default function OrdersAdmin() {
     if (nextStatus === 'received') updateData.paymentStatus = 'paid'
     await ordersService.update(orderId, updateData as Partial<Order>)
     if (nextStatus === 'accepted') {
-      setWhatsappModal({ phone: order.customerPhone, name: order.customerName, message: `Olá ${order.customerName}! Seu pedido foi ACEITO e já está em preparação. Obrigado por escolher!` })
+      const msgAccepted = `Olá ${order.customerName}! Seu pedido foi ACEITO e já está em preparação. Obrigado por escolher!`
+      abrirWhatsApp(order.customerPhone, msgAccepted, waDesktop)
     } else if (nextStatus === 'outForDelivery') {
       const isPickup = order.deliveryType === 'pickup'
       setWhatsappModal({
