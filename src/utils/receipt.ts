@@ -386,7 +386,8 @@ export function buildDaySummaryText(orders: Order[], storeName = 'MeuCardapio', 
     out += line('Nenhum produto vendido', cols)
   } else {
     for (const p of products) {
-      out += leftRight(`${p.qty}x ${p.name}`.slice(0, cols - 10), money(p.revenue), cols)
+      out += wrap(`${p.qty}x ${p.name}`, '', cols)
+      out += leftRight('', money(p.revenue), cols)
     }
     out += sep('-', cols)
     out += leftRight('Total itens', String(totalItems), cols)
