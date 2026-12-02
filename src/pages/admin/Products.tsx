@@ -32,7 +32,7 @@ export default function Products() {
   const load = async () => {
     try {
       const [prods, cats] = await Promise.all([
-        productsService.getActiveProducts(),
+        productsService.getAll(),
         categoriesService.getAllOrdered(),
       ])
       // Filter products by current store if available
