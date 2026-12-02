@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { onSnapshot, collection, query, orderBy, type QuerySnapshot, type QueryDocumentSnapshot, type DocumentData } from 'firebase/firestore'
+import { onSnapshot, collection, query, where, type QuerySnapshot, type QueryDocumentSnapshot, type DocumentData } from 'firebase/firestore'
 import { db } from '@/firebase/config'
 import { getCurrentStoreId } from '@/services'
 import { useToast } from '@/contexts/ToastContext'
@@ -167,7 +167,8 @@ export function useOrderNotification() {
         return
       }
 
-      const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'))
+      // Reduzir leituras: só a loja atual (não todas as lojas); sem orderBy (filtra no cliente)
+      const q = query(collection(db, 'orders'), where('storeId', '==', storeId))
       unsub = onSnapshot(q, (snapshot: QuerySnapshot<DocumentData>) => {
         const data: Order[] = snapshot.docs.map((d: QueryDocumentSnapshot<DocumentData>) => ({ id: d.id, ...d.data() } as Order))
         const scoped: Order[] = data.filter((o: Order) => o.storeId === storeId)

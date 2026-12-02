@@ -102,7 +102,7 @@ export default function MotoboyDashboard() {
       // Pedidos JÁ atribuídos a este motoboy (ex.: saiu p/ entrega) NÃO notificam (Opção A).
       const currentIds = new Set(
         sorted
-          .filter((o) => o.status === 'outForDelivery' && !o.motoboyId)
+          .filter((o) => o.status === 'outForDelivery' && !o.motoboyId && o.deliveryType !== 'pickup')
           .map((o) => o.id)
       )
       const newOnes = [...currentIds].filter((id) => !prevOrderIds.current.has(id))
@@ -195,6 +195,9 @@ export default function MotoboyDashboard() {
         const snap = await transaction.get(ref)
         if (!snap.exists()) throw new Error('Pedido não encontrado')
         const data = snap.data() as Order
+        if (data.deliveryType === 'pickup') {
+          throw new Error('pickup-not-for-motoboy')
+        }
         if (data.motoboyId && data.motoboyId !== motoboy.id) {
           throw new Error('already-taken')
         }
@@ -208,9 +211,12 @@ export default function MotoboyDashboard() {
       })
       try { navigator.vibrate?.([100]) } catch { /* ignore */ }
     } catch (err) {
+      try { console.error('[claimOrder]', err) } catch { /* ignore */ }
       const msg = err instanceof Error && err.message === 'already-taken'
         ? 'Este pedido já foi pego por outro motoboy.'
-        : 'Erro ao pegar o pedido. Tente novamente.'
+        : err instanceof Error && err.message === 'pickup-not-for-motoboy'
+          ? 'Pedido de retirada não vai para motoboy.'
+          : 'Erro ao pegar o pedido. Tente novamente.'
       alert(msg)
     } finally {
       setClaimingId(null)
@@ -229,10 +235,12 @@ export default function MotoboyDashboard() {
     }
   }
 
-  // Filter orders: exclude delivered/cancelled so they never appear as pending
+  // Filter orders: exclude delivered/cancelled/pickup so they never appear as pending
+  // Motoboy screen only shows DELIVERY orders (not retirada/pickup)
   // Show outForDelivery if unassigned or assigned to this motoboy
   // Show accepted/preparing if unassigned (available for claim) or assigned to this motoboy
   const activeOrders = orders.filter((o) => {
+    if (o.deliveryType === 'pickup') return false
     if (o.status === 'delivered' || o.status === 'cancelled') return false
     if (o.status === 'outForDelivery') {
       // outForDelivery: mostra se não tem motoboy OU se é do motoboy logado
@@ -243,7 +251,7 @@ export default function MotoboyDashboard() {
     return !o.motoboyId || o.motoboyId === motoboy?.id
   })
   const historyOrders = orders.filter((o) =>
-    (o.status === 'delivered' || o.status === 'cancelled') && o.motoboyId === motoboy?.id
+    (o.status === 'delivered' || o.status === 'cancelled') && o.motoboyId === motoboy?.id && o.deliveryType !== 'pickup'
   )
 
   const handleOptimizeRoute = async () => {
@@ -535,7 +543,7 @@ function DeliveryCard({
   const addr = order.deliveryAddress
   const payLabel = order.paymentMethod === 'pix' ? 'PIX' : order.paymentMethod === 'cash' ? 'Dinheiro' : order.paymentMethod === 'card' ? 'Cartão' : order.paymentMethod
   const isMine = order.motoboyId === motoboyId
-  const isAvailable = !order.motoboyId
+  const isAvailable = !order.motoboyId && order.deliveryType !== 'pickup'
 
   return (
     <div className="rounded-xl border border-border bg-surface p-4">

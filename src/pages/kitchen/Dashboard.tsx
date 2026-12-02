@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { onSnapshot, collection, query, orderBy } from 'firebase/firestore'
+import { onSnapshot, collection, query, where } from 'firebase/firestore'
 import { db } from '@/firebase/config'
 import { Clock, ChefHat, ShoppingBag, Bike } from 'lucide-react'
 import { useStoreGuard } from '@/components/shared/StoreGuard'
@@ -94,7 +94,8 @@ export default function KitchenDashboard() {
   useEffect(() => {
     const storeId = store?.id
     if (!storeId) return
-    const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'))
+    // Reduzir leituras: só a loja; sem orderBy server-side (ordena no cliente)
+    const q = query(collection(db, 'orders'), where('storeId', '==', storeId))
     const unsub = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Order))
       const scoped = data.filter((o) => o.storeId === storeId)

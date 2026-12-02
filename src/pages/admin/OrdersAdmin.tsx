@@ -4,7 +4,7 @@ import { ChefHat, XCircle, ArrowLeft, MessageSquare, CheckCircle, Search, User a
 import { Button } from '@/components/ui'
 import { PrintOrderModal } from '@/components/shared/PrintOrderModal'
 import { ordersService, motoboysService } from '@/services'
-import { onSnapshot, collection, query, orderBy } from 'firebase/firestore'
+import { onSnapshot, collection, query, where } from 'firebase/firestore'
 import { db } from '@/firebase/config'
 import { useSettings } from '@/hooks'
 import { useStoreGuard } from '@/components/shared/StoreGuard'
@@ -80,11 +80,13 @@ export default function OrdersAdmin() {
 
   useEffect(() => {
     const storeId = store?.id
-    const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'))
+    // Reduzir leituras: só a loja atual; sem orderBy server-side (ordena no cliente)
+    const q = storeId ? query(collection(db, 'orders'), where('storeId', '==', storeId)) : query(collection(db, 'orders'))
     const unsub = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Order))
       // Isola por loja: evita vazamento de pedidos entre estabelecimentos.
-      const scoped = storeId ? data.filter((o) => o.storeId === storeId) : data
+      const scoped = (storeId ? data.filter((o) => o.storeId === storeId) : data)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       setOrders(scoped)
       setLoading(false)
     })
