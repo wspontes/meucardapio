@@ -333,8 +333,8 @@ export default function Settings() {
 
   const startEditNb = (index: number) => {
     const n = neighborhoods[index]
-    const min = n.estimatedTimeMin ?? n.estimatedTime
-    const max = n.estimatedTimeMax ?? n.estimatedTime
+    const min = n.estimatedTimeMin
+    const max = n.estimatedTimeMax
     setEditNb({ name: n.name, fee: String(n.fee), timeMin: String(min ?? ''), timeMax: String(max ?? ''), active: n.active })
     setEditingNb(index)
   }
@@ -699,7 +699,8 @@ export default function Settings() {
               {nbCepLoading && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-amber-400 animate-pulse">...</span>}
             </div>
             <Input placeholder="Taxa R$" type="number" value={newNb.fee} onChange={(e) => setNewNb({ ...newNb, fee: e.target.value })} />
-            <Input placeholder="Tempo (min)" type="number" value={newNb.time} onChange={(e) => setNewNb({ ...newNb, time: e.target.value })} />
+            <Input placeholder="Mín (min)" type="number" value={newNb.timeMin} onChange={(e) => setNewNb({ ...newNb, timeMin: e.target.value })} />
+            <Input placeholder="Máx (min)" type="number" value={newNb.timeMax} onChange={(e) => setNewNb({ ...newNb, timeMax: e.target.value })} />
             <Button onClick={addNeighborhood} className="col-span-2 sm:col-span-1"><Plus size={16} />Adicionar</Button>
           </div>
           <div className="space-y-2">
@@ -732,7 +733,7 @@ export default function Settings() {
                     {n.estimatedTimeMin !== undefined && n.estimatedTimeMax !== undefined ? (
                       <span>~{n.estimatedTimeMin} min a {n.estimatedTimeMax} min</span>
                     ) : (
-                      <span>~{n.estimatedTime ?? ''}min</span>
+                      <span>~{(n.estimatedTime ?? 0) + 'min'}</span>
                     )}
                     <button onClick={() => startEditNb(index)} className="text-accent hover:text-accent/80 transition-colors text-xs">Editar</button>
                     <button onClick={() => removeNeighborhood(index)} className="text-red-400 hover:text-red-300 transition-colors text-xs">Remover</button>
