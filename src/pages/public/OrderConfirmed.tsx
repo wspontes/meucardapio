@@ -242,7 +242,13 @@ export default function OrderConfirmed() {
         </div>
 
         <h1 className="text-xl md:text-2xl font-bold text-brand-white">
-          {currentStatus === 'waitingPayment' ? 'Pedido Registrado!' : 'Pedido Confirmado!'}
+          {currentStatus === 'cancelled' ? 'Pedido Cancelado!'
+            : currentStatus === 'waitingPayment' ? 'Pedido Registrado!'
+            : currentStatus === 'received' || currentStatus === 'accepted' ? 'Pedido Recebido!'
+            : currentStatus === 'preparing' ? 'Preparando seu pedido!'
+            : currentStatus === 'outForDelivery' ? 'Saiu para entrega!'
+            : currentStatus === 'delivered' ? 'Pedido Entregue!'
+            : 'Pedido Confirmado!'}
         </h1>
         <p className="mt-2 text-sm md:text-base text-muted">
           {currentStatus === 'waitingPayment'
