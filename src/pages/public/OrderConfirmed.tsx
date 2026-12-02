@@ -361,7 +361,7 @@ export default function OrderConfirmed() {
               </span>
               {order.estimatedTimeMin !== undefined && order.estimatedTimeMax !== undefined && (
                 <div className="mt-1 text-xs text-muted">
-                  {order.estimatedTimeMin} min a {order.estimatedTimeMax} min
+                  {Number(order.estimatedTimeMin)} min a {Number(order.estimatedTimeMax)} min
                 </div>
               )}
             </div>
