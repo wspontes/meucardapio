@@ -193,6 +193,8 @@ export default function MotoboyDashboard() {
           motoboyName: motoboy.name,
           claimedAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
+          // Quando o motoboy pega o pedido, muda o status para "Saiu para entrega"
+          status: data.status === 'accepted' ? 'outForDelivery' : data.status,
         })
       })
       try { navigator.vibrate?.([100]) } catch { /* ignore */ }
@@ -218,9 +220,9 @@ export default function MotoboyDashboard() {
     }
   }
 
-  // Filter orders: show outForDelivery that are unassigned or assigned to this motoboy
+  // Filter orders: show outForDelivery and accepted that are unassigned or assigned to this motoboy
   const activeOrders = orders.filter((o) =>
-    o.status === 'outForDelivery' &&
+    (o.status === 'outForDelivery' || o.status === 'accepted') &&
     (!o.motoboyId || o.motoboyId === motoboy?.id)
   )
   const historyOrders = orders.filter((o) =>
