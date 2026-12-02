@@ -1,4 +1,5 @@
 import type { Order } from '@/types'
+import { aggregateProducts, groupByType, groupByHour } from './dashboardMetrics'
 
 export const RECEIPT_COLS = 32
 export const RECEIPT_COLS_80 = 48
@@ -260,6 +261,160 @@ export function buildBothEscPosBase64(order: Order, storeName = 'MeuCardapio', m
   const text = buildBothAscii(order, storeName, motoboy)
   const bytes = [0x1b, 0x40, ...asciiBytes(text), 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]
   return bytesToBase64(bytes)
+}
+
+/** Metadados do relatório diário. */
+export interface DaySummaryMeta {
+  /** Rótulo do período, ex.: 'Hoje', 'Semana', 'Personalizado'. */
+  periodLabel?: string
+  /** Intervalo formatado, ex.: '02/12/2026 00:00 - 02/12/2026 23:59'. */
+  rangeLabel?: string
+  /** Data/hora de geração (padrão: agora). */
+  generatedAt?: Date
+}
+
+/**
+ * Relatório "como foi o dia" (fechamento) para impressão.
+ *
+ * - Só pedidos ENTREGUES (status 'delivered') contam como vendas (produtos + faturamento).
+ * - `orders` já deve vir filtrado por período/loja (ex.: `filteredOrders` do Dashboard).
+ * - `cancelled` NÃO conta como venda; é só informativo ("Cancelados").
+ * - Produtos ordenados por quantidade, todos, sem limite; sem detalhes por pedido.
+ * - Mesma estética da comanda (PrintArea), `cols` 58/80mm.
+ */
+export function buildDaySummaryText(orders: Order[], storeName = 'MeuCardapio', meta: DaySummaryMeta = {}, cols = RECEIPT_COLS): string {
+  const list = orders || []
+  const delivered = list.filter((o) => o.status === 'delivered')
+  const cancelledCount = list.filter((o) => o.status === 'cancelled').length
+
+  const count = delivered.length
+  const subtotalSum = delivered.reduce((s, o) => s + (o.subtotal || 0), 0)
+  const deliverySum = delivered.reduce((s, o) => s + (o.deliveryFee || 0), 0)
+  const discountSum = delivered.reduce((s, o) => s + (o.discount || 0), 0)
+  const totalSum = delivered.reduce((s, o) => s + (o.total || 0), 0)
+  const avg = count > 0 ? totalSum / count : 0
+  const totalItems = delivered.reduce((s, o) => s + (o.items || []).reduce((n, i) => n + (i.quantity || 0), 0), 0)
+
+  const generated = meta.generatedAt ?? new Date()
+  const generatedStr = `${generated.toLocaleDateString('pt-BR')} ${generated.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+
+  // Formas de pagamento (entregues): count + % + valor
+  const payCounts: Record<string, number> = {}
+  const payTotals: Record<string, number> = {}
+  for (const o of delivered) {
+    const m = o.paymentMethod || 'outro'
+    payCounts[m] = (payCounts[m] || 0) + 1
+    payTotals[m] = (payTotals[m] || 0) + (o.total || 0)
+  }
+  const payKeys = Object.keys(payCounts).sort((a, b) => payCounts[b] - payCounts[a])
+
+  // Tipo de pedido
+  const typeAgg = groupByType(delivered)
+  const typeTotal = typeAgg.delivery + typeAgg.pickup
+
+  // Pico de horário (pedidos entregues por hora SP)
+  const hours = groupByHour(delivered)
+  let peakHour = 0
+  for (let i = 1; i < hours.length; i++) if (hours[i] > hours[peakHour]) peakHour = i
+  const hasOrders = hours.some((v) => v > 0)
+
+  // Produtos vendidos (só entregues, ignora cancelados internamente), ordenado por quantidade, todos
+  const products = [...aggregateProducts(delivered)].sort((a, b) => (b.qty - a.qty) || (b.revenue - a.revenue) || a.name.localeCompare(b.name))
+
+  // Motoboy: entregas concluídas por motoboy (não retirada)
+  const motoboyAgg: Record<string, { name: string; count: number; total: number }> = {}
+  for (const o of delivered) {
+    if (o.deliveryType === 'pickup') continue
+    const name = (o.motoboyName || '').trim() || (o.motoboyId || '').trim()
+    if (!name) continue
+    if (!motoboyAgg[name]) motoboyAgg[name] = { name, count: 0, total: 0 }
+    motoboyAgg[name].count += 1
+    motoboyAgg[name].total += o.total || 0
+  }
+  const motoboys = Object.values(motoboyAgg).sort((a, b) => b.count - a.count || b.total - a.total)
+
+  let out = ''
+  out += center(storeName.toUpperCase(), cols)
+  out += sep('=', cols)
+  out += center('RELATORIO DO DIA', cols)
+  out += center('FECHAMENTO', cols)
+  out += sep('-', cols)
+  if (meta.periodLabel) out += line(`Periodo: ${meta.periodLabel}`, cols)
+  if (meta.rangeLabel) out += wrap(meta.rangeLabel, '', cols)
+  out += line(`Gerado em: ${generatedStr}`, cols)
+  out += sep('-', cols)
+
+  // RESUMO
+  out += line('RESUMO', cols)
+  out += leftRight('Pedidos entregues', String(count), cols)
+  out += leftRight('Cancelados', String(cancelledCount), cols)
+  out += leftRight('Ticket medio', money(avg), cols)
+  out += leftRight('Itens vendidos', String(totalItems), cols)
+  out += sep('-', cols)
+
+  // FATURAMENTO
+  out += line('FATURAMENTO', cols)
+  out += leftRight('Subtotal', money(subtotalSum), cols)
+  out += leftRight('Entrega', money(deliverySum), cols)
+  out += leftRight('Desconto', `-${money(discountSum)}`, cols)
+  out += leftRight('TOTAL', money(totalSum), cols)
+  out += sep('-', cols)
+
+  // FORMAS DE PAGAMENTO
+  out += line('FORMAS DE PAGAMENTO', cols)
+  if (payKeys.length === 0) {
+    out += line('Nenhum pagamento no periodo', cols)
+  } else {
+    for (const m of payKeys) {
+      const c = payCounts[m]
+      const pct = count > 0 ? Math.round((c / count) * 100) : 0
+      out += leftRight(`${paymentLabel(m)} ${c} (${pct}%)`, money(payTotals[m]), cols)
+    }
+  }
+  out += sep('-', cols)
+
+  // TIPO DE PEDIDO
+  out += line('TIPO DE PEDIDO', cols)
+  out += leftRight('Entrega', `${typeAgg.delivery}${typeTotal ? ` (${Math.round((typeAgg.delivery / typeTotal) * 100)}%)` : ''}`, cols)
+  out += leftRight('Retirada', `${typeAgg.pickup}${typeTotal ? ` (${Math.round((typeAgg.pickup / typeTotal) * 100)}%)` : ''}`, cols)
+  if (hasOrders) out += line(`Pico de horario: ${peakHour}h`, cols)
+  out += sep('-', cols)
+
+  // PRODUTOS VENDIDOS (todos, por quantidade)
+  out += line('PRODUTOS VENDIDOS', cols)
+  if (products.length === 0) {
+    out += line('Nenhum produto vendido', cols)
+  } else {
+    for (const p of products) {
+      out += leftRight(`${p.qty}x ${p.name}`.slice(0, cols - 10), money(p.revenue), cols)
+    }
+    out += sep('-', cols)
+    out += leftRight('Total itens', String(totalItems), cols)
+  }
+  out += sep('-', cols)
+
+  // MOTOBOY
+  if (motoboys.length > 0) {
+    out += line('MOTOBOY', cols)
+    for (const m of motoboys) {
+      out += leftRight(`${m.name} ${m.count}`.slice(0, cols - 10), money(m.total), cols)
+    }
+    out += sep('-', cols)
+  }
+
+  out += center('Fim do relatorio', cols)
+  out += line('', cols)
+  out += line('', cols)
+  return out
+}
+
+/** Pacote ESC/POS mínimo para texto arbitrário (INIT + texto + avanço + corte). ASCII sem acentos. */
+export function printTextViaRawBt(text: string): string {
+  const ascii = stripAccents(text).replace(/[^ -~\n]/g, '')
+  const bytes = [0x1b, 0x40, ...asciiBytes(ascii), 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]
+  const url = `rawbt:base64,${bytesToBase64(bytes)}`
+  window.location.href = url
+  return url
 }
 
 /** Cupom único (recibo) para impressão via navegador. */

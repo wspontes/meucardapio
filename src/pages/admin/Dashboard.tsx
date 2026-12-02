@@ -1,5 +1,5 @@
 import { useState, useEffect, type ReactNode } from 'react'
-import { ShoppingBag, DollarSign, TrendingUp, TrendingDown, Trophy } from 'lucide-react'
+import { ShoppingBag, DollarSign, TrendingUp, TrendingDown, Trophy, Printer } from 'lucide-react'
 import {
   ResponsiveContainer,
   LineChart as RLineChart,
@@ -15,6 +15,8 @@ import {
   Cell,
 } from 'recharts'
 import { ordersService } from '@/services'
+import { useStore } from '@/contexts/StoreContext'
+import { PrintDaySummaryModal } from '@/components/shared/PrintDaySummaryModal'
 import type { Order } from '@/types'
 import { formatCurrency, formatTime, formatDate } from '@/utils'
 import { getAnalytics, type AnalyticsData } from '@/utils/analytics'
@@ -87,6 +89,8 @@ export default function Dashboard() {
   const [customEnd, setCustomEnd] = useState('')
   const [topSort, setTopSort] = useState<'qty' | 'revenue'>('qty')
   const [analytics, setAnalytics] = useState<AnalyticsData>({ totalVisits: 0, monthlyVisits: 0, todayVisits: 0, currentMonth: '', currentDay: '' })
+  const [showDayPrint, setShowDayPrint] = useState(false)
+  const { store } = useStore()
 
   useEffect(() => {
     const load = async () => {
@@ -136,6 +140,15 @@ export default function Dashboard() {
   const prevRange = dateRange === 'custom'
     ? { start: new Date(0), end: new Date(0) }
     : getPeriodRange(dateRange, now, -1)
+
+  const periodLabel =
+    dateRange === 'today' ? 'Hoje'
+      : dateRange === 'yesterday' ? 'Ontem'
+        : dateRange === 'week' ? 'Semana'
+          : dateRange === 'month' ? 'Mes'
+            : 'Personalizado'
+  const rangeLabel = `${formatDate(curRange.start)} - ${formatDate(curRange.end)}`
+  const storeName = store?.name || 'MeuCardapio'
 
   const filteredOrders = orders.filter((o) => inPeriod(o.createdAt, curRange))
   const previousOrders = orders.filter((o) => inPeriod(o.createdAt, prevRange))
@@ -270,6 +283,14 @@ export default function Dashboard() {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => setShowDayPrint(true)}
+            className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-brand-white transition-colors hover:bg-surface-hover"
+          >
+            <Printer size={14} className="text-accent" />
+            <span>Imprimir resumo do dia</span>
+          </button>
           {dateRange === 'custom' && (
             <div className="flex items-center gap-2">
               <input
@@ -289,6 +310,16 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      {showDayPrint && (
+        <PrintDaySummaryModal
+          orders={filteredOrders}
+          storeName={storeName}
+          periodLabel={periodLabel}
+          rangeLabel={rangeLabel}
+          onClose={() => setShowDayPrint(false)}
+        />
+      )}
 
       <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {stats.map((stat) => {
