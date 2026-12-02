@@ -221,15 +221,16 @@ export default function MotoboyDashboard() {
 
   // Filter orders: exclude delivered/cancelled so they never appear as pending
   // Show outForDelivery if unassigned or assigned to this motoboy
-  // Show accepted/preparing only if already assigned to this motoboy
+  // Show accepted/preparing if unassigned (available for claim) or assigned to this motoboy
   const activeOrders = orders.filter((o) => {
     if (o.status === 'delivered' || o.status === 'cancelled') return false
     if (o.status === 'outForDelivery') {
       // outForDelivery: mostra se não tem motoboy OU se é do motoboy logado
       return !o.motoboyId || o.motoboyId === motoboy?.id
     }
-    // Para accepted e preparing: mostra apenas se já for deste motoboy
-    return o.motoboyId === motoboy?.id
+    // Para accepted e preparing: mostra se nǜo tem motoboy (disponível para claim)
+    // ou se já for deste motoboy
+    return !o.motoboyId || o.motoboyId === motoboy?.id
   })
   const historyOrders = orders.filter((o) =>
     (o.status === 'delivered' || o.status === 'cancelled') && o.motoboyId === motoboy?.id
