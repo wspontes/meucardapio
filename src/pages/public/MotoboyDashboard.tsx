@@ -219,9 +219,11 @@ export default function MotoboyDashboard() {
     }
   }
 
-  // Filter orders: show received/accepted/preparing/outForDelivery that are assigned to this motoboy
-  // (unassigned outForDelivery orders are also shown so motoboy can pick them up)
+  // Filter orders: exclude delivered/cancelled so they never appear as pending
+  // Show outForDelivery if unassigned or assigned to this motoboy
+  // Show accepted/preparing only if already assigned to this motoboy
   const activeOrders = orders.filter((o) => {
+    if (o.status === 'delivered' || o.status === 'cancelled') return false
     if (o.status === 'outForDelivery') {
       // outForDelivery: mostra se não tem motoboy OU se é do motoboy logado
       return !o.motoboyId || o.motoboyId === motoboy?.id
