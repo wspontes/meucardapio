@@ -733,7 +733,7 @@ export default function Settings() {
                     {n.estimatedTimeMin !== undefined && n.estimatedTimeMax !== undefined ? (
                       <span>~{n.estimatedTimeMin} min a {n.estimatedTimeMax} min</span>
                     ) : (
-                      <span>~{(n.estimatedTime ?? 0) + 'min'}</span>
+                      <span>~{'0min'}</span>
                     )}
                     <button onClick={() => startEditNb(index)} className="text-accent hover:text-accent/80 transition-colors text-xs">Editar</button>
                     <button onClick={() => removeNeighborhood(index)} className="text-red-400 hover:text-red-300 transition-colors text-xs">Remover</button>
