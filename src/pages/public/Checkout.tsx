@@ -57,6 +57,8 @@ export default function Checkout() {
     neighborhood: '',
     city: 'São Paulo',
     reference: '',
+    timeMin: '',
+    timeMax: '',
   })
   const [cepLoading, setCepLoading] = useState(false)
 
@@ -87,8 +89,11 @@ export default function Checkout() {
         const match = settings?.neighborhoods?.find((n) => n.name.toLowerCase() === (data.bairro || '').toLowerCase())
         if (match) {
           setDeliveryFee(match.fee)
+          setForm((prev) => ({ ...prev, timeMin: String(match.estimatedTimeMin ?? ''), timeMax: String(match.estimatedTimeMax ?? '') }))
         } else if (settings?.defaultDeliveryFee !== undefined) {
           setDeliveryFee(settings.defaultDeliveryFee)
+          // Tempo padrão quando o bairro não está na lista
+          setForm((prev) => ({ ...prev, timeMin: '30', timeMax: '60' }))
         }
       }
     } catch { /* silent */ } finally {
@@ -157,6 +162,8 @@ export default function Checkout() {
         paymentMethod: paymentMethod as 'pix' | 'card' | 'cash',
         paymentStatus: paymentMethod === 'pix' ? 'pending' as const : 'paid' as const,
         status: paymentMethod === 'pix' ? 'waitingPayment' as const : 'received' as const,
+        estimatedTimeMin: form.timeMin || undefined,
+        estimatedTimeMax: form.timeMax || undefined,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }
@@ -357,7 +364,14 @@ export default function Checkout() {
               <div className="space-y-2 border-t border-border pt-3 text-sm">
                 <div className="flex justify-between text-muted"><span>Subtotal</span><span>{formatCurrency(subtotal)}</span></div>
                 {discount > 0 && <div className="flex justify-between text-green-400"><span>Desconto</span><span>-{formatCurrency(discount)}</span></div>}
-                {state.deliveryFee > 0 && <div className="flex justify-between text-muted"><span>Entrega</span><span>{formatCurrency(state.deliveryFee)}</span></div>}
+                {state.deliveryFee > 0 && (
+                  <div className="flex justify-between text-muted">
+                    <span>Entrega</span>
+                    <span>
+                      {form.timeMin && form.timeMax ? `~${form.timeMin} min a ${form.timeMax} min` : formatCurrency(state.deliveryFee)}
+                    </span>
+                  </div>
+)}
                 <div className="flex justify-between font-semibold text-brand-white pt-2 border-t border-border"><span>Total</span><span>{formatCurrency(orderTotal)}</span></div>
               </div>
             </div>

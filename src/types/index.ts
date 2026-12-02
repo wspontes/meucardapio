@@ -134,8 +134,8 @@ export interface Order {
   changeNeeded?: boolean
   changeFor?: number
   deliveryType?: 'delivery' | 'pickup'
-  preparationTime?: number
-  deliveryTime?: number
+  estimatedTimeMin?: number
+  estimatedTimeMax?: number
   motoboyId?: string
   motoboyName?: string
   claimedAt?: string
@@ -206,7 +206,8 @@ export interface DeliveryConfig {
 export interface DeliveryNeighborhood {
   name: string
   fee: number
-  estimatedTime: number
+  estimatedTimeMin?: number
+  estimatedTimeMax?: number
   active: boolean
 }
 

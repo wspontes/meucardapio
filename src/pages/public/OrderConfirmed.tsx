@@ -359,6 +359,11 @@ export default function OrderConfirmed() {
               <span className={`text-xs font-medium ${currentStatus === 'waitingPayment' ? 'text-yellow-400' : currentStatus === 'cancelled' ? 'text-red-400' : 'text-green-400'}`}>
                 {statusLabel}
               </span>
+              {order.estimatedTimeMin !== undefined && order.estimatedTimeMax !== undefined && (
+                <div className="mt-1 text-xs text-muted">
+                  {order.estimatedTimeMin} min a {order.estimatedTimeMax} min
+                </div>
+              )}
             </div>
           </div>
           <div className="space-y-4">

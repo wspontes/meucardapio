@@ -18,7 +18,9 @@ export interface BusinessSettings {
   neighborhoods: {
     name: string
     fee: number
-    estimatedTime: number
+    estimatedTime?: number
+    estimatedTimeMin?: number
+    estimatedTimeMax?: number
     active: boolean
   }[]
   defaultDeliveryFee?: number
