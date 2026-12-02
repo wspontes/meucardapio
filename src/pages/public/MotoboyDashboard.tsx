@@ -59,6 +59,8 @@ export default function MotoboyDashboard() {
   const prevOrderIds = useRef<Set<string>>(new Set())
   const audioWarmed = useRef(false)
   const initialized = useRef(false)
+  // Ids de pedidos novos disponíveis já notificados e ainda não reconhecidos/saídos
+  const unackedRef = useRef<Set<string>>(new Set())
 
   // Warm audio on first interaction
   useEffect(() => {
@@ -96,18 +98,24 @@ export default function MotoboyDashboard() {
       const data = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Order))
       const sorted = data.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 
-      // Detect new available orders (outForDelivery, not assigned to anyone or to me)
+      // Detect NEW available orders for claiming (outForDelivery + unassigned).
+      // Pedidos JÁ atribuídos a este motoboy (ex.: saiu p/ entrega) NÃO notificam (Opção A).
       const currentIds = new Set(
         sorted
-          .filter((o) => o.status === 'outForDelivery' && (!o.motoboyId || o.motoboyId === motoboy.id))
+          .filter((o) => o.status === 'outForDelivery' && !o.motoboyId)
           .map((o) => o.id)
       )
       const newOnes = [...currentIds].filter((id) => !prevOrderIds.current.has(id))
       if (newOnes.length > 0 && initialized.current) {
         playBeep()
         try { navigator.vibrate?.([200, 100, 200]) } catch { /* ignore */ }
-        setNewCount((c) => c + newOnes.length)
+        for (const id of newOnes) unackedRef.current.add(String(id))
       }
+      // Zerar/baixar: remover ids que não estão mais disponíveis (pegos por você / saiu / entregue / cancelado / removido)
+      for (const id of [...unackedRef.current]) {
+        if (!currentIds.has(id)) unackedRef.current.delete(id)
+      }
+      setNewCount(unackedRef.current.size)
       if (!initialized.current) initialized.current = true
       prevOrderIds.current = currentIds
 
@@ -159,6 +167,7 @@ export default function MotoboyDashboard() {
       }
       setMotoboy(found)
       localStorage.setItem(MOTOBOW_KEY, JSON.stringify(found))
+      unackedRef.current.clear()
       setNewCount(0)
     } catch {
       setLoginError('Erro ao buscar motoboy. Tente novamente.')
@@ -171,6 +180,7 @@ export default function MotoboyDashboard() {
     setMotoboy(null)
     setOrders([])
     localStorage.removeItem(MOTOBOW_KEY)
+    unackedRef.current.clear()
     setNewCount(0)
     prevOrderIds.current = new Set()
     initialized.current = false
@@ -366,7 +376,7 @@ export default function MotoboyDashboard() {
         <div className="mb-4 flex items-center gap-2 rounded-lg bg-accent/10 border border-accent/30 px-4 py-3">
           <Bell size={16} className="text-accent shrink-0" />
           <span className="text-sm font-medium text-brand-white">{newCount} novo(s) pedido(s)!</span>
-          <button onClick={() => setNewCount(0)} className="ml-auto text-xs text-muted hover:text-brand-white">OK</button>
+          <button onClick={() => { unackedRef.current.clear(); setNewCount(0) }} className="ml-auto text-xs text-muted hover:text-brand-white">OK</button>
         </div>
       )}
 
