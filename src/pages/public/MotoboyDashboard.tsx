@@ -364,7 +364,7 @@ export default function MotoboyDashboard() {
 
       {/* Stats */}
       <div className="mb-6 grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-border bg-surface p-4">
+        <div className="rounded-xl border border-border bg-surface p-4 cursor-pointer hover:border-accent/50 transition-colors" onClick={() => setShowHistory(!showHistory)}>
           <p className="text-xs text-muted mb-1">Entregas realizadas</p>
           <p className="text-2xl font-bold text-green-400">{orders.filter((o) => o.status === 'delivered' && o.motoboyId === motoboy.id).length}</p>
         </div>
