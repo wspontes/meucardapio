@@ -1,6 +1,6 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { ShoppingCart, Star, Ban } from 'lucide-react'
-import { cn, formatCurrency, isJuiceProduct } from '@/utils'
+import { cn, formatCurrency, isJuiceProduct, isAccompanimentProduct } from '@/utils'
 import { resolveImageUrl } from '@/utils/resolveImageUrl'
 import { Button } from '@/components/ui'
 import { useCart } from '@/contexts/CartContext'
@@ -9,6 +9,7 @@ import { useBusinessStatus } from '@/hooks'
 import { OperatingHoursModal } from './OperatingHoursModal'
 import { ProductModal } from './ProductModal'
 import { JuiceSelectionModal } from './JuiceSelectionModal'
+import { AccompanimentSelectionModal } from './AccompanimentSelectionModal'
 import type { Product } from '@/types'
 
 interface ProductCardProps {
@@ -20,18 +21,23 @@ interface ProductCardProps {
 export function ProductCard({ product, className, viewMode = 'grid' }: ProductCardProps) {
   const [showModal, setShowModal] = useState(false)
   const [showJuiceModal, setShowJuiceModal] = useState(false)
+  const [showAccompanimentModal, setShowAccompanimentModal] = useState(false)
   const [showHoursModal, setShowHoursModal] = useState(false)
   const { addItem } = useCart()
   const { showToast } = useToast()
   const { status } = useBusinessStatus()
   const price = product.discountPrice && product.discountPrice > 0 ? product.discountPrice : product.price
   const isJuice = isJuiceProduct(product.name)
+  const isAccompaniment = isAccompanimentProduct(product.name)
   const isSoldOut = product.soldOut === true
 
   const modals = (
     <>
       {showModal && <ProductModal product={product} onClose={() => setShowModal(false)} />}
       {showJuiceModal && <JuiceSelectionModal product={product} onClose={() => setShowJuiceModal(false)} />}
+      {showAccompanimentModal && (
+        <AccompanimentSelectionModal product={product} onClose={() => setShowAccompanimentModal(false)} />
+      )}
       <OperatingHoursModal
         isOpen={showHoursModal}
         onClose={() => setShowHoursModal(false)}
@@ -51,6 +57,11 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
 
     if (isJuice) {
       setShowJuiceModal(true)
+      return
+    }
+
+    if (isAccompaniment) {
+      setShowAccompanimentModal(true)
       return
     }
 
@@ -79,7 +90,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
                 <img
                   src={resolveImageUrl(product.image)}
                   alt={product.name}
-                  className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${isSoldOut ? 'opacity-40 grayscale' : ''}`}
+                  className={&#96;h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 \&#96;}
                   loading="lazy"
                 />
               ) : (
@@ -118,7 +129,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
           </div>
 
           <Button size="sm" onClick={handleAddToCart} disabled={isSoldOut} className="shrink-0">
-            {isSoldOut ? 'ESGOTADO' : isJuice ? 'Escolher' : 'ADICIONAR'}
+            {isSoldOut ? 'ESGOTADO' : isJuice ? 'Escolher' : isAccompaniment ? 'Escolher' : 'ADICIONAR'}
           </Button>
         </div>
         {modals}
@@ -139,7 +150,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
               <img
                 src={resolveImageUrl(product.image)}
                 alt={product.name}
-                className={`h-full w-full object-cover ${isSoldOut ? 'opacity-40 grayscale' : ''}`}
+                className={&#96;h-full w-full object-cover \&#96;}
                 loading="lazy"
               />
             ) : (
@@ -168,7 +179,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
               {formatCurrency(price)}
             </span>
             <Button size="sm" onClick={handleAddToCart} disabled={isSoldOut} className="h-7 px-3 text-[11px]">
-              {isSoldOut ? 'ESGOTADO' : isJuice ? 'ESCOLHER' : 'ADICIONAR'}
+              {isSoldOut ? 'ESGOTADO' : isJuice ? 'ESCOLHER' : isAccompaniment ? 'ESCOLHER' : 'ADICIONAR'}
             </Button>
           </div>
         </div>
