@@ -10,7 +10,8 @@ class OrdersService extends FirestoreService<Order> {
   }
 
   /**
-   * Cria pedido com `orderNumber` SEQUENCIAL POR LOJA, começando em 1 ("0001").
+   * Cria pedido com `orderNumber` SEQUENCIAL POR LOJA, começando em 100 ("#100X").
+   * `orderSuffix` = letra maiúscula ALEATÓRIA no fim (ex.: #101B). `orderNumber` é number.
    * Atômico via runTransaction num doc contador `counters/orders-{storeId}`.
    * Não renumera pedidos antigos; `id` (doc Firestore) permanece aleatório.
    */
@@ -24,10 +25,12 @@ class OrdersService extends FirestoreService<Order> {
 
     return runTransaction(db, async (tx) => {
       const snap = await tx.get(counterRef)
-      const current = snap.exists() ? (typeof snap.data().seq === 'number' ? snap.data().seq : 0) : 0
-      const orderNumber = current + 1 // primeiro pedido = 1 => "0001"
+      // início em 100; counter persistido = orderNumber atual. `99` => próximo `100`.
+      const current = snap.exists() && typeof snap.data().seq === 'number' ? snap.data().seq : 99
+      const orderNumber = current + 1
+      const orderSuffix = randomUppercaseLetter() // A-Z
 
-      const orderData: Record<string, unknown> = { ...clean, storeId, orderNumber }
+      const orderData: Record<string, unknown> = { ...clean, storeId, orderNumber, orderSuffix }
       tx.set(orderRef, orderData)
       tx.set(counterRef, { seq: orderNumber }, { merge: true })
 
@@ -77,6 +80,10 @@ class OrdersService extends FirestoreService<Order> {
       orderBy('createdAt', 'asc'),
     ])
   }
+}
+
+function randomUppercaseLetter(): string {
+  return String.fromCharCode(65 + Math.floor(Math.random() * 26)) // A-Z
 }
 
 export const ordersService = new OrdersService()

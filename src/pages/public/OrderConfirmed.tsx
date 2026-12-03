@@ -6,7 +6,7 @@ import { CheckCircle, Clock, Bike, ChefHat, ShoppingBag, QrCode, AlertTriangle, 
 import { Button } from '@/components/ui'
 import { useSettings } from '@/hooks'
 import { useStore } from '@/contexts/StoreContext'
-import { formatCurrency } from '@/utils'
+import { formatCurrency, formatOrderNumber } from '@/utils'
 import { resolveImageUrl } from '@/utils/resolveImageUrl'
 import QRCode from 'qrcode'
 import { gerarPixCopiaECola, validatePixKey, normalizePixKey, normalizePixName, normalizePixCity } from '@/utils/pix'
@@ -326,7 +326,7 @@ export default function OrderConfirmed() {
             {/* Orientação + envio de comprovante; número específico ou fallback WhatsApp */}
             {(settings?.paymentProofNumber || settings?.whatsapp) && (
               <a
-                href={`https://wa.me/${(settings?.paymentProofNumber || settings?.whatsapp || '').replace(/\D/g, '')}?text=${encodeURIComponent(`Comprovante do pedido #${order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : (order.id as string).slice(0, 8)}. Total: ${formatCurrency(order.total as number)}`)}`}
+                href={`https://wa.me/${(settings?.paymentProofNumber || settings?.whatsapp || '').replace(/\D/g, '')}?text=${encodeURIComponent(`Comprovante do pedido #${formatOrderNumber({ id: order.id as string, orderNumber: order.orderNumber as number | undefined, orderSuffix: order.orderSuffix as string | undefined })}. Total: ${formatCurrency(order.total as number)}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block"

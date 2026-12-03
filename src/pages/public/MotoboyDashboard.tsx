@@ -6,7 +6,7 @@ import { Bike, Phone, MapPin, CheckCircle, LogOut, Navigation, Route, Loader2, A
 import { Button } from '@/components/ui'
 import { useStore } from '@/contexts/StoreContext'
 import { useSettings } from '@/hooks'
-import { formatCurrency } from '@/utils'
+import { formatCurrency, formatOrderNumber } from '@/utils'
 import { calculateOptimizedRoute, buildWazeUrl, type RouteStop, type LatLng } from '@/utils/routeOptimizer'
 import type { Order, Motoboy } from '@/types'
 
@@ -550,7 +550,7 @@ function DeliveryCard({
       <div className="flex items-start justify-between gap-3 mb-3">
         <div>
           <p className="text-sm font-medium text-brand-white">{order.customerName}</p>
-          <p className="text-xs text-muted">#{order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : order.id.slice(0, 8)}</p>
+          <p className="text-xs text-muted">#{formatOrderNumber(order)}</p>
         </div>
         <div className="flex flex-col items-end gap-1">
           <span className={"shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium " + (

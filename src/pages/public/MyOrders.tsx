@@ -8,7 +8,7 @@ import { Button } from '@/components/ui'
 import { useCustomer } from '@/contexts/CustomerContext'
 import { useStore } from '@/contexts/StoreContext'
 import { useCart } from '@/contexts/CartContext'
-import { formatCurrency } from '@/utils'
+import { formatCurrency, formatOrderNumber } from '@/utils'
 import { CustomerLoginModal } from '@/components/shared/CustomerLoginModal'
 import type { Order } from '@/types'
 
@@ -280,7 +280,7 @@ function OrderItem({ order, prefix }: { order: Order; prefix?: string }) {
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2 text-xs text-muted">
         <span className="flex items-center gap-1 min-w-0"><PayIcon size={11} className="shrink-0" /><span className="truncate">{payLabel}</span></span>
         {paymentStateLabel && <span className="shrink-0 text-[10px] text-muted">{paymentStateLabel}</span>}
-        <span className="flex items-center gap-1 shrink-0">#{order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : order.id.slice(0, 8)}</span>
+        <span className="flex items-center gap-1 shrink-0">#{formatOrderNumber(order)}</span>
         {order.rating && (
           <span className="flex items-center gap-0.5 shrink-0">
             {[1, 2, 3, 4, 5].map((s) => (

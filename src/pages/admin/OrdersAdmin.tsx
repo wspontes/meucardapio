@@ -9,7 +9,7 @@ import { db } from '@/firebase/config'
 import { useSettings } from '@/hooks'
 import { useStoreGuard } from '@/components/shared/StoreGuard'
 import type { Motoboy, Order } from '@/types'
-import { formatCurrency, formatTime } from '@/utils'
+import { formatCurrency, formatTime, formatOrderNumber } from '@/utils'
 
 const statusConfig: Record<string, { label: string; color: string }> = {
   waitingPayment: { label: 'Aguard. Pagamento', color: 'bg-yellow-500/10 text-yellow-400' },
@@ -159,7 +159,7 @@ export default function OrdersAdmin() {
     const lines = [
       '*Nova entrega — MeuCardapio*',
       '',
-      `Pedido #${order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : order.id.slice(0, 8)}`,
+      `Pedido #${formatOrderNumber(order)}`,
       `Cliente: ${order.customerName} — ${order.customerPhone}`,
       '',
       'Itens:',
@@ -491,7 +491,7 @@ function OrderCard({ order, advanceStatus, confirmPayment, onConfirmPayment, bac
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-sm font-medium text-brand-white truncate">{order.customerName}</p>
-              <p className="text-xs text-muted mt-0.5">#{order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : order.id.slice(0, 8)}</p>
+              <p className="text-xs text-muted mt-0.5">#{formatOrderNumber(order)}</p>
             </div>
             <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${status.color}`}>
               {status.label}

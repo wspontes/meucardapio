@@ -137,8 +137,10 @@ export interface Order {
   /** Cliente marcou que enviou comprovante; aguarda confirmação da loja. */
   paymentProofSentAt?: string
   status: OrderStatus
-  /** Número sequencial do pedido POR LOJA, começando em 1 ("0001"). Separado de `id` (doc Firestore). */
+  /** Número sequencial do pedido POR LOJA, começando em 100. Separado de `id` (doc Firestore). */
   orderNumber?: number
+  /** Letra maiúscula aleatória no fim (ex.: #101B). */
+  orderSuffix?: string
   notes?: string
   couponCode?: string
   pixTxid?: string

@@ -3,6 +3,7 @@ import { Printer, Copy, Check, XCircle } from 'lucide-react'
 import { Button, Input } from '@/components/ui'
 import { PrintArea } from '@/components/shared/PrintArea'
 import { useSettings } from '@/hooks'
+import { formatOrderNumber } from '@/utils'
 import type { Order } from '@/types'
 import {
   buildKitchenText,
@@ -98,7 +99,7 @@ export function PrintOrderModal({ order, storeName = 'MeuCardapio', initialMotob
         <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-base font-semibold text-white">
             <Printer size={18} className="text-accent" />
-            Imprimir #{order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : order.id.slice(0, 8)}
+            Imprimir #{formatOrderNumber(order)}
           </h3>
           <button onClick={onClose} className="text-muted transition-colors hover:text-white">
             <XCircle size={18} />
