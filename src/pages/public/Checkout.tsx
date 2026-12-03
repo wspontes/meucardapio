@@ -365,13 +365,19 @@ export default function Checkout() {
                 <div className="flex justify-between text-muted"><span>Subtotal</span><span>{formatCurrency(subtotal)}</span></div>
                 {discount > 0 && <div className="flex justify-between text-green-400"><span>Desconto</span><span>-{formatCurrency(discount)}</span></div>}
                 {state.deliveryFee > 0 && (
-                  <div className="flex justify-between text-muted">
-                    <span>Entrega</span>
-                    <span>
-                      {form.timeMin && form.timeMax ? `~${form.timeMin} min a ${form.timeMax} min` : formatCurrency(state.deliveryFee)}
-                    </span>
-                  </div>
-)}
+                  <>
+                    <div className="flex justify-between text-muted">
+                      <span>Entrega</span>
+                      <span className="text-brand-white">{formatCurrency(state.deliveryFee)}</span>
+                    </div>
+                    {form.timeMin && form.timeMax && (
+                      <div className="flex justify-between text-muted">
+                        <span>Tempo estimado</span>
+                        <span>~{form.timeMin} min a {form.timeMax} min</span>
+                      </div>
+                    )}
+                  </>
+                )}
                 <div className="flex justify-between font-semibold text-brand-white pt-2 border-t border-border"><span>Total</span><span>{formatCurrency(orderTotal)}</span></div>
               </div>
             </div>
