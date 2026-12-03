@@ -69,6 +69,29 @@ export default function Checkout() {
     }
   }, [deliveryType, settings, state.deliveryFee, setDeliveryFee])
 
+  // Aplica taxa + tempo estimado de um bairro cadastrado (ou padrão). Reutilizado no CEP e ao voltar p/ entrega.
+  const applyNeighborhoodMatch = (neighborhood: string) => {
+    const match = settings?.neighborhoods?.find((n) => n.name.toLowerCase() === (neighborhood || '').toLowerCase())
+    if (match) {
+      setDeliveryFee(match.fee)
+      setForm((prev) => ({ ...prev, timeMin: String(match.estimatedTimeMin ?? ''), timeMax: String(match.estimatedTimeMax ?? '') }))
+    } else if (settings?.defaultDeliveryFee !== undefined) {
+      setDeliveryFee(settings.defaultDeliveryFee)
+      // Tempo padrão quando o bairro não está na lista
+      setForm((prev) => ({ ...prev, timeMin: '30', timeMax: '60' }))
+    }
+  }
+
+  // Troca Entrega/Retirada. Voltar p/ entrega RESTAURA taxa+tempo; retirada zera frete SEM limpar endereço/tempo.
+  const changeDeliveryType = (mode: 'delivery' | 'pickup') => {
+    setDeliveryType(mode)
+    if (mode === 'pickup') {
+      setDeliveryFee(0) // não limpa form.timeMin/timeMax nem endereço
+    } else {
+      applyNeighborhoodMatch(form.neighborhood)
+    }
+  }
+
   // Pix: código é exibido na tela de confirmação do pedido (OrderConfirmed)
 
   const handleCepLookup = async (cep: string) => {
@@ -86,15 +109,7 @@ export default function Checkout() {
           neighborhood: data.bairro || prev.neighborhood,
           city: data.localidade || prev.city,
         }))
-        const match = settings?.neighborhoods?.find((n) => n.name.toLowerCase() === (data.bairro || '').toLowerCase())
-        if (match) {
-          setDeliveryFee(match.fee)
-          setForm((prev) => ({ ...prev, timeMin: String(match.estimatedTimeMin ?? ''), timeMax: String(match.estimatedTimeMax ?? '') }))
-        } else if (settings?.defaultDeliveryFee !== undefined) {
-          setDeliveryFee(settings.defaultDeliveryFee)
-          // Tempo padrão quando o bairro não está na lista
-          setForm((prev) => ({ ...prev, timeMin: '30', timeMax: '60' }))
-        }
+        applyNeighborhoodMatch(data.bairro || '')
       }
     } catch { /* silent */ } finally {
       setCepLoading(false)
@@ -249,14 +264,14 @@ export default function Checkout() {
                 Tipo de Pedido
               </h2>
               <div className="grid grid-cols-2 gap-3">
-                <button type="button" onClick={() => setDeliveryType('delivery')} className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-all ${deliveryType === 'delivery' ? 'border-accent bg-accent/10' : 'border-border bg-surface-hover hover:border-accent/50'}`}>
+                <button type="button" onClick={() => changeDeliveryType('delivery')} className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-all ${deliveryType === 'delivery' ? 'border-accent bg-accent/10' : 'border-border bg-surface-hover hover:border-accent/50'}`}>
                   <Truck size={22} className={deliveryType === 'delivery' ? 'text-accent' : 'text-muted'} />
                   <div>
                     <p className={`text-sm font-medium ${deliveryType === 'delivery' ? 'text-brand-white' : 'text-muted'}`}>Entrega</p>
                     <p className="text-xs text-muted">Receba em casa</p>
                   </div>
                 </button>
-                <button type="button" onClick={() => { setDeliveryType('pickup'); setDeliveryFee(0) }} className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-all ${deliveryType === 'pickup' ? 'border-accent bg-accent/10' : 'border-border bg-surface-hover hover:border-accent/50'}`}>
+                <button type="button" onClick={() => changeDeliveryType('pickup')} className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-all ${deliveryType === 'pickup' ? 'border-accent bg-accent/10' : 'border-border bg-surface-hover hover:border-accent/50'}`}>
                   <Store size={22} className={deliveryType === 'pickup' ? 'text-accent' : 'text-muted'} />
                   <div>
                     <p className={`text-sm font-medium ${deliveryType === 'pickup' ? 'text-brand-white' : 'text-muted'}`}>Retirada</p>
