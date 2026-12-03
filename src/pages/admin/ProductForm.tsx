@@ -5,13 +5,19 @@ import { Button, Input } from '@/components/ui'
 import { ImageUpload } from '@/components/shared'
 import { productsService, categoriesService } from '@/services'
 import { resolveImageUrl } from '@/utils/resolveImageUrl'
-import type { Product, Category, ProductIngredient } from '@/types'
+import type { Product, Category, ProductIngredient, AccompanimentOption } from '@/types'
 
 interface IngredientForm {
   id: string
   name: string
   removable: boolean
   extraPrice: string
+}
+
+interface AccompanimentForm {
+  id: string
+  name: string
+  price: string
 }
 
 interface ProductFormData {
@@ -24,9 +30,12 @@ interface ProductFormData {
   order: string
   active: boolean
   ingredients: IngredientForm[]
+  accompaniments: AccompanimentForm[]
+  accompanimentEnabled: boolean
 }
 
 const EMPTY_INGREDIENT: IngredientForm = { id: '', name: '', removable: true, extraPrice: '0' }
+const EMPTY_ACCOMPANIMENT: AccompanimentForm = { id: '', name: '', price: '0' }
 
 export default function ProductForm() {
   const navigate = useNavigate()
@@ -45,6 +54,8 @@ export default function ProductForm() {
     order: '',
     active: true,
     ingredients: [EMPTY_INGREDIENT],
+    accompaniments: [],
+    accompanimentEnabled: false,
   })
 
   useEffect(() => {
@@ -67,6 +78,12 @@ export default function ProductForm() {
               removable: ing.removable,
               extraPrice: String(ing.extraPrice),
             })) || [EMPTY_INGREDIENT],
+            accompaniments: (product.accompaniments ?? []).map((acc) => ({
+              id: acc.id,
+              name: acc.name,
+              price: String(acc.price ?? 0),
+            })),
+            accompanimentEnabled: product.accompanimentEnabled ?? false,
           })
         }
       }).catch(() => {})
@@ -80,6 +97,14 @@ export default function ProductForm() {
   const removeIngredient = (index: number) => {
     if (form.ingredients.length <= 1) return
     setForm((prev) => ({ ...prev, ingredients: prev.ingredients.filter((_, i) => i !== index) }))
+  }
+
+  const addAccompaniment = () => {
+    setForm((prev) => ({ ...prev, accompaniments: [...prev.accompaniments, { ...EMPTY_ACCOMPANIMENT, id: Date.now().toString() }] }))
+  }
+
+  const removeAccompaniment = (index: number) => {
+    setForm((prev) => ({ ...prev, accompaniments: prev.accompaniments.filter((_, i) => i !== index) }))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -111,6 +136,14 @@ export default function ProductForm() {
         extraPrice: Number(ing.extraPrice) || 0,
       }))
 
+    const cleanAccompaniments: AccompanimentOption[] = form.accompaniments
+      .filter((a) => a.name.trim())
+      .map((a) => ({
+        id: a.id || Date.now().toString(),
+        name: a.name,
+        price: Number(a.price) || 0,
+      }))
+
     const data: Partial<Product> = {
       name: form.name,
       description: form.description,
@@ -123,6 +156,8 @@ export default function ProductForm() {
       active: form.active,
       sizes: [],
       ingredients: cleanIngredients,
+      accompaniments: cleanAccompaniments,
+      accompanimentEnabled: form.accompanimentEnabled,
     }
 
     try {
@@ -239,6 +274,67 @@ export default function ProductForm() {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Acompanhamentos */}
+        <div className="pt-4 border-t border-border">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <input
+                id="accompanimentEnabled"
+                type="checkbox"
+                checked={form.accompanimentEnabled}
+                onChange={(e) => setForm({ ...form, accompanimentEnabled: e.target.checked })}
+                className="h-4 w-4 rounded border-border bg-surface text-accent focus:ring-accent"
+              />
+              <label htmlFor="accompanimentEnabled" className="text-sm font-medium text-brand-white">
+                Habilitar acompanhamentos
+              </label>
+            </div>
+            {form.accompanimentEnabled && (
+              <button type="button" onClick={addAccompaniment} className="flex items-center gap-1 text-xs text-accent hover:text-accent/80 transition-colors">
+                <Plus size={14} /> Adicionar acompanhamento
+              </button>
+            )}
+          </div>
+          {form.accompanimentEnabled && (
+            <>
+              <p className="text-xs text-muted mb-3">Opções que o cliente pode escolher (ex: Tripa, Charque, Ambos). Preço extra opcional.</p>
+              <div className="space-y-2">
+                {form.accompaniments.map((acc, index) => (
+                  <div key={acc.id} className="flex flex-col sm:flex-row gap-3 rounded-lg border border-border bg-surface-hover p-3">
+                    <div className="flex-1 min-w-0">
+                      <label className="mb-1 block text-[10px] uppercase text-muted">Nome do acompanhamento</label>
+                      <input
+                        value={acc.name}
+                        onChange={(e) => setForm({ ...form, accompaniments: form.accompaniments.map((a, i2) => i2 === index ? { ...a, name: e.target.value } : a) })}
+                        className="w-full rounded-lg border border-border bg-surface px-2 py-2 text-xs text-brand-white focus:border-accent focus:outline-none"
+                        placeholder="Ex: Tripa"
+                      />
+                    </div>
+                    <div className="w-full sm:w-32">
+                      <label className="mb-1 block text-[10px] uppercase text-muted">Preço extra</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={acc.price}
+                        onChange={(e) => setForm({ ...form, accompaniments: form.accompaniments.map((a, i2) => i2 === index ? { ...a, price: e.target.value } : a) })}
+                        className="w-full rounded-lg border border-border bg-surface px-2 py-2 text-xs text-brand-white focus:border-accent focus:outline-none"
+                        placeholder="0,00"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeAccompaniment(index)}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-red-400 hover:bg-red-500/10 transition-colors self-end"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-6">

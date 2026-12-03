@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { ShoppingCart, Star, Ban } from 'lucide-react'
 import { cn, formatCurrency, isJuiceProduct, isAccompanimentProduct } from '@/utils'
 import { resolveImageUrl } from '@/utils/resolveImageUrl'
@@ -28,7 +28,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
   const { status } = useBusinessStatus()
   const price = product.discountPrice && product.discountPrice > 0 ? product.discountPrice : product.price
   const isJuice = isJuiceProduct(product.name)
-  const isAccompaniment = isAccompanimentProduct(product.name)
+  const isAccompaniment = isAccompanimentProduct(product)
   const isSoldOut = product.soldOut === true
 
   const modals = (
@@ -90,7 +90,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
                 <img
                   src={resolveImageUrl(product.image)}
                   alt={product.name}
-                  className={&#96;h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 \&#96;}
+                  className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${isSoldOut ? 'opacity-40 grayscale' : ''}`}
                   loading="lazy"
                 />
               ) : (
@@ -150,7 +150,7 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
               <img
                 src={resolveImageUrl(product.image)}
                 alt={product.name}
-                className={&#96;h-full w-full object-cover \&#96;}
+                className={`h-full w-full object-cover ${isSoldOut ? 'opacity-40 grayscale' : ''}`}
                 loading="lazy"
               />
             ) : (

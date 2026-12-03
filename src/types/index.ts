@@ -68,8 +68,16 @@ export interface Product {
   order?: number
   sizes?: Size[]
   ingredients?: ProductIngredient[]
+  accompaniments?: AccompanimentOption[]
+  accompanimentEnabled?: boolean
   createdAt: Date
   updatedAt: Date
+}
+
+export interface AccompanimentOption {
+  id: string
+  name: string
+  price?: number
 }
 
 export interface Size {
