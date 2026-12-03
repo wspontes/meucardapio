@@ -127,6 +127,8 @@ export interface Order {
   paymentConfirmedBy?: string
   paymentConfirmedAt?: string
   status: OrderStatus
+  /** Número sequencial do pedido POR LOJA, começando em 1 ("0001"). Separado de `id` (doc Firestore). */
+  orderNumber?: number
   notes?: string
   couponCode?: string
   pixTxid?: string

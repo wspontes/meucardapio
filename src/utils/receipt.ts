@@ -1,5 +1,6 @@
 import type { Order } from '@/types'
 import { aggregateProducts, groupByType, groupByHour } from './dashboardMetrics'
+import { orderLabel } from './orderNumber'
 
 export const RECEIPT_COLS = 32
 export const RECEIPT_COLS_80 = 48
@@ -110,7 +111,7 @@ export function buildKitchenText(order: Order, storeName = 'MeuCardapio', cols =
   out += center(`CUPOM COZINHA - ${kind}`, cols)
   out += sep('-', cols)
   out += line('', cols)
-  out += line(`Pedido #${order.id.slice(0, 8)}`, cols)
+  out += line(`Pedido ${orderLabel(order)}`, cols)
   out += line(formatShortDate(dt), cols)
   out += line(`Cliente: ${order.customerName}`.slice(0, cols), cols)
   out += line('', cols)
@@ -135,7 +136,7 @@ export function buildChurrasqueiraText(order: Order, storeName = 'MeuCardapio', 
   out += sep('-', cols)
   out += center(`CUPOM CHURRASQUEIRA - ${kind}`, cols)
   out += sep('-', cols)
-  out += line(`Pedido #${order.id.slice(0, 8)}`, cols)
+  out += line(`Pedido ${orderLabel(order)}`, cols)
   out += line(formatShortDate(dt), cols)
   out += line(`Cliente: ${order.customerName}`.slice(0, cols), cols)
   out += line('', cols)
@@ -160,7 +161,7 @@ export function buildDeliveryText(order: Order, storeName = 'MeuCardapio', motob
   out += center(isPickup ? 'DADOS DE RETIRADA' : 'DADOS DE ENTREGA', cols)
   out += sep('-', cols)
   out += line('', cols)
-  out += line(`Pedido #${order.id.slice(0, 8)}`, cols)
+  out += line(`Pedido ${orderLabel(order)}`, cols)
   out += line(formatShortDate(dt), cols)
   out += line(`Cliente: ${order.customerName}`.slice(0, cols), cols)
   out += line(`Fone: ${order.customerPhone}`.slice(0, cols), cols)
@@ -422,7 +423,7 @@ export function printTextViaRawBt(text: string): string {
 export function buildReceiptText(order: Order, storeName = 'MeuCardapio'): string {
   let out = ''
   out += center(storeName.toUpperCase())
-  out += center(`Pedido #${order.id.slice(0, 8)}`)
+  out += center(`Pedido ${orderLabel(order)}`)
   out += sep()
   const dt = new Date(order.createdAt)
   const dateStr = `${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`

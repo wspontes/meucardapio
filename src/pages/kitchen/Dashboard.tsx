@@ -182,7 +182,7 @@ export default function KitchenDashboard() {
                           className={`rounded-lg border border-border bg-surface p-4 ${delayed ? 'ring-2 ring-red-500/50' : ''}`}
                         >
                           <div className="mb-2 flex items-center justify-between gap-2">
-                            <span className="font-mono text-sm font-bold text-muted">#{order.id.slice(0, 8)}</span>
+                            <span className="font-mono text-sm font-bold text-muted">#{order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : order.id.slice(0, 8)}</span>
                             <span className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-bold ${col.chip}`}>
                               <Clock size={14} className={delayed ? 'animate-pulse' : ''} />
                               {timeLabel(order.createdAt)}

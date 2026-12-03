@@ -111,7 +111,7 @@ export default function RateOrder() {
         <div className="rounded-xl border border-border bg-surface p-6">
           <h1 className="mb-2 text-xl font-bold text-brand-white text-center">Avaliar Pedido</h1>
           <p className="mb-6 text-sm text-muted text-center">
-            Pedido #{order.id.slice(0, 8)} — {storeName}
+            Pedido #{order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : order.id.slice(0, 8)} — {storeName}
           </p>
 
           {!isDelivered ? (

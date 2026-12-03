@@ -1,5 +1,6 @@
 import type { Order } from '@/types'
 import { formatCurrency } from '@/utils'
+import { formatOrderNumber } from './orderNumber'
 
 const PAYMENT_LABELS: Record<string, string> = {
   pix: 'PIX',
@@ -51,7 +52,7 @@ function kitchenTicket(order: Order, storeName: string): string {
     <div class="center store">${esc(storeName)}</div>
     <div class="center subtitle">CUPOM COZINHA ${isPickup ? '• RETIRADA' : '• ENTREGA'}</div>
     <div class="meta">
-      Pedido <b>#${esc(order.id.slice(0, 8))}</b><br>
+      Pedido <b>#${esc(formatOrderNumber(order))}</b><br>
       ${fmtDate(order.createdAt)}<br>
       Cliente: <b>${esc(order.customerName)}</b>
     </div>
@@ -90,7 +91,7 @@ function deliveryTicket(order: Order, storeName: string): string {
     <div class="center store">${esc(storeName)}</div>
     <div class="center subtitle">${isPickup ? 'RETIRADA NO BALCÃO' : 'DADOS DE ENTREGA'}</div>
     <div class="meta">
-      Pedido <b>#${esc(order.id.slice(0, 8))}</b> • ${fmtDate(order.createdAt)}<br>
+      Pedido <b>#${esc(formatOrderNumber(order))}</b> • ${fmtDate(order.createdAt)}<br>
       Cliente: <b>${esc(order.customerName)}</b><br>
       Fone: <b>${esc(order.customerPhone)}</b>
       ${order.motoboyName ? `<br>Motoboy: <b>${esc(order.motoboyName)}</b>` : ''}
@@ -125,7 +126,7 @@ export function printOrder(order: Order, storeName = 'MeuCardapio'): void {
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Pedido #${esc(order.id.slice(0, 8))} - ${esc(storeName)}</title>
+<title>Pedido #${esc(formatOrderNumber(order))} - ${esc(storeName)}</title>
 <style>${CSS}</style>
 </head>
 <body>

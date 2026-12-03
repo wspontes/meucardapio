@@ -272,7 +272,7 @@ function OrderItem({ order, prefix }: { order: Order; prefix?: string }) {
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2 text-xs text-muted">
         <span className="flex items-center gap-1 min-w-0"><PayIcon size={11} className="shrink-0" /><span className="truncate">{payLabel}</span></span>
-        <span className="flex items-center gap-1 shrink-0">#{order.id.slice(0, 8)}</span>
+        <span className="flex items-center gap-1 shrink-0">#{order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : order.id.slice(0, 8)}</span>
         {order.rating && (
           <span className="flex items-center gap-0.5 shrink-0">
             {[1, 2, 3, 4, 5].map((s) => (

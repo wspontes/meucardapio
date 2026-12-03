@@ -98,7 +98,7 @@ export function PrintOrderModal({ order, storeName = 'MeuCardapio', initialMotob
         <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-base font-semibold text-white">
             <Printer size={18} className="text-accent" />
-            Imprimir #{order.id.slice(0, 8)}
+            Imprimir #{order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : order.id.slice(0, 8)}
           </h3>
           <button onClick={onClose} className="text-muted transition-colors hover:text-white">
             <XCircle size={18} />

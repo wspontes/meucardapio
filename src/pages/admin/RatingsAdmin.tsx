@@ -187,7 +187,7 @@ export default function RatingsAdmin() {
               <div className="flex items-start justify-between gap-3 mb-2">
                 <div>
                   <p className="text-sm font-medium text-brand-white">{order.customerName}</p>
-                  <p className="text-xs text-muted">#{order.id.slice(0, 8)} · {formatTime(new Date(order.createdAt))}</p>
+                  <p className="text-xs text-muted">#{order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : order.id.slice(0, 8)} · {formatTime(new Date(order.createdAt))}</p>
                 </div>
                 <div className="flex gap-0.5">
                   {[1, 2, 3, 4, 5].map((s) => (
@@ -241,7 +241,7 @@ export default function RatingsAdmin() {
             {/* Cliente e pedido */}
             <div className="mb-4 space-y-1 text-sm">
               <p className="flex justify-between text-muted"><span>Cliente</span><span className="text-brand-white">{selectedOrder.customerName}</span></p>
-              <p className="flex justify-between text-muted"><span>Pedido</span><span className="text-brand-white font-mono">#{selectedOrder.id.slice(0, 8)}</span></p>
+              <p className="flex justify-between text-muted"><span>Pedido</span><span className="text-brand-white font-mono">#{selectedOrder.orderNumber !== undefined ? String(selectedOrder.orderNumber).padStart(4, '0') : selectedOrder.id.slice(0, 8)}</span></p>
               <p className="flex justify-between text-muted"><span>Data</span><span className="text-brand-white">{formatTime(new Date(selectedOrder.createdAt))}</span></p>
               <p className="flex justify-between text-muted"><span>Pagamento</span><span className="text-brand-white">{getPaymentLabel(selectedOrder.paymentMethod)}</span></p>
               {selectedOrder.paymentConfirmedBy && (

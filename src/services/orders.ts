@@ -1,10 +1,38 @@
-import { where, orderBy } from 'firebase/firestore'
+import { where, orderBy, runTransaction, doc, collection } from 'firebase/firestore'
 import { FirestoreService } from './firestore'
+import { getCurrentStoreId } from './store-context'
+import { db } from '@/firebase/config'
 import type { Order } from '@/types'
 
 class OrdersService extends FirestoreService<Order> {
   constructor() {
     super('orders')
+  }
+
+  /**
+   * Cria pedido com `orderNumber` SEQUENCIAL POR LOJA, começando em 1 ("0001").
+   * Atômico via runTransaction num doc contador `counters/orders-{storeId}`.
+   * Não renumera pedidos antigos; `id` (doc Firestore) permanece aleatório.
+   */
+  async create(data: Partial<Order>): Promise<Order & { id: string }> {
+    const storeId = (data.storeId as string | undefined) || getCurrentStoreId() || 'default'
+    const orderRef = doc(collection(db, 'orders'))
+    const counterRef = doc(db, 'counters', `orders-${storeId}`)
+
+    // limpa undefined (igual FirestoreService.create)
+    const clean = JSON.parse(JSON.stringify({ ...data, storeId })) as Record<string, unknown>
+
+    return runTransaction(db, async (tx) => {
+      const snap = await tx.get(counterRef)
+      const current = snap.exists() ? (typeof snap.data().seq === 'number' ? snap.data().seq : 0) : 0
+      const orderNumber = current + 1 // primeiro pedido = 1 => "0001"
+
+      const orderData: Record<string, unknown> = { ...clean, storeId, orderNumber }
+      tx.set(orderRef, orderData)
+      tx.set(counterRef, { seq: orderNumber }, { merge: true })
+
+      return { id: orderRef.id, ...orderData } as Order & { id: string }
+    })
   }
 
   /** Pedidos da loja atual criados dentro de [startISO, endISO). */

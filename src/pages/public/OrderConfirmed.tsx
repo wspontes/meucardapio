@@ -325,7 +325,7 @@ export default function OrderConfirmed() {
             </div>
             {settings?.whatsapp && (
               <a
-                href={`https://wa.me/${settings.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Comprovante do pedido #${(order.id as string).slice(0, 8)}. Total: ${formatCurrency(order.total as number)}`)}`}
+                href={`https://wa.me/${settings.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Comprovante do pedido #${order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : (order.id as string).slice(0, 8)}. Total: ${formatCurrency(order.total as number)}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block"
