@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useLocation, Link, useParams } from 'react-router-dom'
-import { doc, onSnapshot, getDoc } from 'firebase/firestore'
+import { doc, onSnapshot, getDoc, updateDoc } from 'firebase/firestore'
 import { db } from '@/firebase/config'
 import { CheckCircle, Clock, Bike, ChefHat, ShoppingBag, QrCode, AlertTriangle, Copy, Bell, Star } from 'lucide-react'
 import { Button } from '@/components/ui'
@@ -323,14 +323,23 @@ export default function OrderConfirmed() {
                 {copied ? 'Copiado!' : 'Copiar código'}
               </Button>
             </div>
-            {settings?.whatsapp && (
+            {/* Orientação + envio de comprovante; número específico ou fallback WhatsApp */}
+            {(settings?.paymentProofNumber || settings?.whatsapp) && (
               <a
-                href={`https://wa.me/${settings.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Comprovante do pedido #${order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : (order.id as string).slice(0, 8)}. Total: ${formatCurrency(order.total as number)}`)}`}
+                href={`https://wa.me/${(settings?.paymentProofNumber || settings?.whatsapp || '').replace(/\D/g, '')}?text=${encodeURIComponent(`Comprovante do pedido #${order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : (order.id as string).slice(0, 8)}. Total: ${formatCurrency(order.total as number)}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block"
+                onClick={() => {
+                  // marca que cliente avisou envio; NÃO confirma pagamento (admin faz isso)
+                  const oid = (order.id as string) || orderIdRef.current
+                  if (oid) { void updateDoc(doc(db, 'orders', oid), { paymentProofSentAt: new Date().toISOString() }).catch(() => {}) }
+                }}
               >
-                <Button type="button" variant="ghost" className="w-full text-sm text-green-400">Enviar comprovante ao WhatsApp</Button>
+                <p className="mb-2 text-[11px] text-muted text-left">
+                  Depois de pagar, envie o <b>comprovante</b> para o número abaixo. O pedido só entra em produção após a loja <b>confirmar o pagamento</b>. A mensagem já vai com número do pedido e total.
+                </p>
+                <Button type="button" variant="ghost" className="w-full text-sm text-green-400">Enviar comprovante no WhatsApp</Button>
               </a>
             )}
           </div>

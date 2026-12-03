@@ -230,6 +230,13 @@ function OrderItem({ order, prefix }: { order: Order; prefix?: string }) {
   const timeStr = created.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
   const isCompleted = order.status === 'delivered' || order.status === 'cancelled'
   const payLabel = paymentLabels[order.paymentMethod] || order.paymentMethod
+  const paymentStateLabel = order.status === 'waitingPayment'
+    ? 'Aguardando pagamento'
+    : order.paymentStatus === 'paid' || order.paymentStatus === 'approved'
+      ? 'Pagamento confirmado'
+      : order.paymentStatus === 'refunded'
+        ? 'Reembolsado'
+        : ''
   const PayIcon = order.paymentMethod === 'pix' ? QrCode
     : order.paymentMethod === 'credit' || order.paymentMethod === 'debit' || order.paymentMethod === 'card' ? CreditCard
     : Banknote
@@ -272,6 +279,7 @@ function OrderItem({ order, prefix }: { order: Order; prefix?: string }) {
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2 text-xs text-muted">
         <span className="flex items-center gap-1 min-w-0"><PayIcon size={11} className="shrink-0" /><span className="truncate">{payLabel}</span></span>
+        {paymentStateLabel && <span className="shrink-0 text-[10px] text-muted">{paymentStateLabel}</span>}
         <span className="flex items-center gap-1 shrink-0">#{order.orderNumber !== undefined ? String(order.orderNumber).padStart(4, '0') : order.id.slice(0, 8)}</span>
         {order.rating && (
           <span className="flex items-center gap-0.5 shrink-0">

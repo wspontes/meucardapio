@@ -134,6 +134,8 @@ export interface Order {
   paymentStatus: PaymentStatus
   paymentConfirmedBy?: string
   paymentConfirmedAt?: string
+  /** Cliente marcou que enviou comprovante; aguarda confirmação da loja. */
+  paymentProofSentAt?: string
   status: OrderStatus
   /** Número sequencial do pedido POR LOJA, começando em 1 ("0001"). Separado de `id` (doc Firestore). */
   orderNumber?: number

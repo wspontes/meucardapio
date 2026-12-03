@@ -39,6 +39,8 @@ export interface BusinessSettings {
     delivery?: { enabled: boolean }
   }
   whatsapp?: string
+  /** Número específico que recebe comprovantes Pix (fallback: `whatsapp`). */
+  paymentProofNumber?: string
   instagram?: string
   phone?: string
   address?: string

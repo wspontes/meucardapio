@@ -51,6 +51,7 @@ export default function Settings() {
   const [products, setProducts] = useState<Product[]>([])
   const [editingBanner, setEditingBanner] = useState<number | null>(null)
   const [whatsapp, setWhatsapp] = useState('')
+  const [paymentProofNumber, setPaymentProofNumber] = useState('')
   const [instagram, setInstagram] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
@@ -212,6 +213,7 @@ export default function Settings() {
           setBanners(data.banners)
         }
         if (data.whatsapp) setWhatsapp(data.whatsapp)
+        if (data.paymentProofNumber) setPaymentProofNumber(data.paymentProofNumber)
         if (data.instagram) setInstagram(data.instagram)
         if (data.phone) setPhone(data.phone)
         if (data.address) setAddress(data.address)
@@ -285,6 +287,7 @@ export default function Settings() {
         },
         banners,
         whatsapp,
+        paymentProofNumber: paymentProofNumber.replace(/\D/g, '') || undefined,
         instagram,
         phone,
         address,
@@ -676,6 +679,7 @@ export default function Settings() {
           </h2>
           <div className="space-y-4">
             <Input label="WhatsApp" placeholder="5511999999999" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, ''))} />
+            <Input label="Número para comprovante Pix" placeholder="5511999999999 (vazio = usa o WhatsApp)" value={paymentProofNumber} onChange={(e) => setPaymentProofNumber(e.target.value.replace(/\D/g, ''))} />
             <Input label="Telefone" placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} />
             <Input label="Instagram" placeholder="@seuestabelecimento" value={instagram} onChange={(e) => setInstagram(e.target.value)} />
             <p className="text-xs text-muted">URL ou @ do Instagram que aparece no rodapé do site</p>

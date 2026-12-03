@@ -552,10 +552,15 @@ function OrderCard({ order, advanceStatus, confirmPayment, onConfirmPayment, bac
 
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
         {order.status === 'waitingPayment' && (
-          <Button size="sm" onClick={() => onConfirmPayment(order.id)} className="bg-green-600 hover:bg-green-700 text-xs">
-            <CheckCircle size={13} />
-            Confirmar Pagamento
-          </Button>
+          <div className="w-full space-y-1">
+            {order.paymentProofSentAt && (
+              <p className="text-[10px] text-accent">Cliente informou envio de comprovante ({new Date(order.paymentProofSentAt).toLocaleString('pt-BR')}). Confira antes de confirmar.</p>
+            )}
+            <Button size="sm" onClick={() => onConfirmPayment(order.id)} className="bg-green-600 hover:bg-green-700 text-xs">
+              <CheckCircle size={13} />
+              Confirmar Pagamento
+            </Button>
+          </div>
         )}
         {order.status !== 'waitingPayment' && order.status !== 'delivered' && order.status !== 'cancelled' && (
           <>
