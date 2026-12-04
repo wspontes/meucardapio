@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { validatePixKey, normalizePixName, normalizePixCity } from '@/utils/pix'
 import { useNavigate, Link, useParams } from 'react-router-dom'
 import { ArrowLeft, CreditCard, Banknote, QrCode, MapPin, User, AlertTriangle, Coins, Hash, Truck, Store } from 'lucide-react'
@@ -45,6 +45,7 @@ export default function Checkout() {
   const [changeFor, setChangeFor] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const isSubmittingRef = useRef(false)
   const [error, setError] = useState('')
   const [form, setForm] = useState({
     name: customer?.name || '',
@@ -138,8 +139,11 @@ export default function Checkout() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    // Evita envio duplo caso o cliente clique várias vezes
-    if (submitting || submitted) return
+    // Evita envio duplo caso o cliente clique várias vezes (bloqueio síncrono imediato)
+    if (isSubmittingRef.current) return
+    isSubmittingRef.current = true
+    setSubmitting(true)
+    setSubmitted(true)
     if (!status.isOpen) {
       setShowHoursModal(true)
       return
@@ -229,10 +233,13 @@ export default function Checkout() {
 
       clearCart()
       navigate(`${prefix}/pedido/confirmacao`, { state: { order: { ...orderData, couponCode: state.couponCode, id: saved.id } } })
+      isSubmittingRef.current = false
+      setSubmitting(false)
     } catch (err) {
       console.error('Erro ao criar pedido:', err)
       setError(err instanceof Error ? err.message : 'Erro ao finalizar pedido. Tente novamente.')
       setSubmitting(false)
+      isSubmittingRef.current = false
     }
   }
 
@@ -412,7 +419,7 @@ export default function Checkout() {
                 <span>{error}</span>
               </div>
             )}
-            <Button type="submit" className="w-full" size="lg" disabled={submitting || submitted || !status.isOpen || !paymentMethod || !form.name || !form.lastName || form.whatsappDigits.length < 10 || (deliveryType === 'delivery' && (!form.street || !form.number || !form.neighborhood))} loading={submitting}>
+            <Button type="submit" className="w-full" size="lg" disabled={isSubmittingRef.current || submitting || submitted || !status.isOpen || !paymentMethod || !form.name || !form.lastName || form.whatsappDigits.length < 10 || (deliveryType === 'delivery' && (!form.street || !form.number || !form.neighborhood))} loading={submitting}>
               {submitting ? 'Finalizando...' : `Confirmar Pedido - ${formatCurrency(orderTotal)}`}
             </Button>
           </div>
