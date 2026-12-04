@@ -295,8 +295,17 @@ export function buildOrderReceiptText(order: Order, storeName = 'MeuCardapio', c
   out += sep('-', cols)
 
   // Pagamento
-  const isPaid = order.paymentStatus === 'paid' || order.paymentStatus === 'approved'
-  out += line(`Pagamento: ${paymentLabel(order.paymentMethod)} - ${isPaid ? 'PAGO' : 'PENDENTE'}`, cols)
+  // Pix é pago antecipadamente (paid/approved = PAGO).
+  // Dinheiro/cartão são pagos na entrega/retirada → sempre "A PAGAR ..." com o total.
+  // Em papéis de 58mm (26 colunas) a linha única truncaria, então não-pix usa 2 linhas.
+  const isPix = order.paymentMethod === 'pix'
+  const isPaid = isPix && (order.paymentStatus === 'paid' || order.paymentStatus === 'approved')
+  if (isPix) {
+    out += line(`Pagamento: ${paymentLabel(order.paymentMethod)} - ${isPaid ? 'PAGO' : 'PENDENTE'}`, cols)
+  } else {
+    out += line(`Pagamento: ${paymentLabel(order.paymentMethod)}`, cols)
+    out += line(`A PAGAR ${isPickup ? 'NA RETIRADA' : 'NA ENTREGA'}`, cols)
+  }
   out += sep('-', cols)
 
   // Resumo financeiro
@@ -304,7 +313,7 @@ export function buildOrderReceiptText(order: Order, storeName = 'MeuCardapio', c
   if (!isPickup) out += leftRight('Entrega', money(deliveryFee), cols)
   if (discount > 0) out += leftRight('Desconto', `-${money(discount)}`, cols)
   out += leftRight('TOTAL', money(total), cols)
-  out += leftRight('Valor a cobrar', money(total - (order.paymentStatus === 'paid' || order.paymentStatus === 'approved' ? total : 0)), cols)
+  out += leftRight('Valor a cobrar', money(isPaid ? 0 : total), cols)
   out += sep('-', cols)
 
   out += center('Obrigado pela preferência!', cols)
