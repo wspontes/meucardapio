@@ -65,13 +65,6 @@ function paymentLabel(method: string): string {
   return method
 }
 
-/** Pix é pré-pago. Cartão/dinheiro pagam na entrega ou retirada. */
-function deliveryPaymentLine(order: Order): string {
-  if (order.paymentMethod === 'pix') return 'PIX - PAGO'
-  const where = order.deliveryType === 'pickup' ? 'NA RETIRADA' : 'NA ENTREGA'
-  return `${paymentLabel(order.paymentMethod)} - PAGAR ${where}`
-}
-
 function formatShortDate(d: Date): string {
   return `${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
 }
@@ -101,7 +94,7 @@ export function buildKitchenText(order: Order, storeName = 'MeuCardapio', cols =
   out += center(`CUPOM COZINHA - ${kind}`, cols)
   out += sep('-', cols)
   out += line('', cols)
-  out += center(`>>> ${orderLabel(order)} <<<`, cols)
+  out += line(`Pedido ${orderLabel(order)}`, cols)
   out += line(formatShortDate(dt), cols)
   out += line(`Cliente: ${order.customerName}`.slice(0, cols), cols)
   out += line('', cols)
@@ -294,7 +287,7 @@ export function buildOrderReceiptText(order: Order, storeName = 'MeuCardapio', c
 
   // Header
   out += center(storeName.toUpperCase(), cols)
-  out += sep('=', cols)
+  out += sep('=')
   out += center(`***  ${orderLabel(order)}  ***`, cols)
   out += line(formatShortDate(dt), cols)
   if (order.estimatedTimeMin || order.estimatedTimeMax) {
