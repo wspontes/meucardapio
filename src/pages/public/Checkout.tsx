@@ -175,7 +175,7 @@ export default function Checkout() {
           city: form.city,
           reference: form.reference || '',
         } : undefined,
-        items: state.items,
+        items: state.items.map(({ lineId: _omit, ...rest }) => rest),
         subtotal,
         deliveryFee: deliveryType === 'pickup' ? 0 : state.deliveryFee,
         discount,

@@ -29,6 +29,7 @@ export function JuiceSelectionModal({ product, onClose }: JuiceSelectionModalPro
   const [step, setStep] = useState<'sabores' | 'base' | 'confirmar'>('sabores')
   const [selectedBase, setSelectedBase] = useState<BaseType>('agua')
   const [selectedFlavors, setSelectedFlavors] = useState<string[]>([])
+  const [notes, setNotes] = useState('')
 
   const price = product.discountPrice && product.discountPrice > 0 ? product.discountPrice : product.price
   const ingredients = product.ingredients ?? []
@@ -62,13 +63,16 @@ export function JuiceSelectionModal({ product, onClose }: JuiceSelectionModalPro
       (id) => ingredients.find((i) => i.ingredientId === id)?.name ?? id
     )
 
+    const autoNotes = `Base: ${selectedBase === 'agua' ? 'Água' : 'Leite'} | Sabores: ${flavorNames.length > 0 ? flavorNames.join(', ') : 'Natural'}`
+    const obs = notes.trim()
+
     addItem({
       productId: product.id,
       productName: product.name,
       quantity: 1,
       price: totalPrice,
       flavors: flavorNames,
-      notes: `Base: ${selectedBase === 'agua' ? 'Água' : 'Leite'} | Sabores: ${flavorNames.length > 0 ? flavorNames.join(', ') : 'Natural'}`,
+      notes: obs ? `${autoNotes} | Obs: ${obs}` : autoNotes,
     })
     showToast('Adicionado ao carrinho!')
     onClose()
@@ -242,6 +246,21 @@ export function JuiceSelectionModal({ product, onClose }: JuiceSelectionModalPro
                   <span className="text-muted">Total</span>
                   <span className="text-accent">{formatCurrency(totalPrice)}</span>
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="juice-notes" className="mb-1 block text-xs font-medium text-muted">
+                  Observações (opcional)
+                </label>
+                <textarea
+                  id="juice-notes"
+                  rows={2}
+                  maxLength={200}
+                  placeholder="Ex.: sem açúcar, bem gelado..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-surface-hover px-3 py-2.5 text-sm text-brand-white placeholder:text-muted transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                />
               </div>
 
               <div className="flex justify-between mt-6">

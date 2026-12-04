@@ -19,6 +19,7 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
   const { showToast } = useToast()
   const { status } = useBusinessStatus()
   const [showHoursModal, setShowHoursModal] = useState(false)
+  const [notes, setNotes] = useState('')
   const price = product.discountPrice && product.discountPrice > 0 ? product.discountPrice : product.price
 
   const isSoldOut = product.soldOut === true
@@ -34,6 +35,7 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
       productName: product.name,
       quantity: 1,
       price,
+      notes: notes.trim() || undefined,
     })
     showToast('Adicionado no carrinho!')
     onClose()
@@ -75,6 +77,21 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
               <span className="text-sm text-muted line-through">{formatCurrency(product.price)}</span>
             )}
             <span className="text-2xl font-bold text-accent">{formatCurrency(price)}</span>
+          </div>
+
+          <div className="mt-4">
+            <label htmlFor="item-notes" className="mb-1 block text-xs font-medium text-muted">
+              Observações (opcional)
+            </label>
+            <textarea
+              id="item-notes"
+              rows={2}
+              maxLength={200}
+              placeholder="Ex.: bem passado, sem cebola..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full rounded-lg border border-border bg-surface-hover px-3 py-2.5 text-sm text-brand-white placeholder:text-muted transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+            />
           </div>
 
           <Button onClick={handleAddToCart} disabled={isSoldOut} className="mt-5 w-full" size="lg">

@@ -180,6 +180,8 @@ export interface OrderItem {
   extras?: string[]
   removedIngredients?: string[]
   notes?: string
+  /** Id único da linha no carrinho (permite o mesmo produto com observações diferentes). */
+  lineId?: string
 }
 
 export type PaymentMethod = 'pix' | 'card' | 'cash' | 'credit' | 'debit' | 'delivery'
