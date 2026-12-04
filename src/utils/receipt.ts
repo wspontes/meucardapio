@@ -15,7 +15,7 @@ export const PRINT_COLS_80 = 40
 
 /** Retorna as colunas corretas para a largura de papel configurada. */
 export function getCols(paperWidth?: '58' | '80'): { receipt: number; print: number } {
-  if (paperWidth === '80') return { receipt: RECEIPT_COLS_80, print: PRINT_COLS_80 }
+  if (paperWidth === '80') return { receipt: RECEIT_COLS_80, print: PRINT_COLS_80 }
   return { receipt: RECEIPT_COLS, print: PRINT_COLS }
 }
 
@@ -50,14 +50,10 @@ function wrap(text: string, prefix = '', cols = RECEIPT_COLS): string {
   let current = ''
   for (const w of words) {
     const next = current ? `${current} ${w}` : w
-    if (next.length > width) {
-      out += `${prefix}${current}\n`
-      current = w
-    } else {
-      current = next
-    }
+    if (next.length > width) { out.push(`${prefix}${current}\n`); current = w }
+    else cur = next
   }
-  if (current) out += `${prefix}${current}\n`
+  if (cur) out.push(`${prefix}${cur}\n`)
   return out
 }
 
@@ -111,7 +107,7 @@ export function buildKitchenText(order: Order, storeName = 'MeuCardapio', cols =
   out += center(`CUPOM COZINHA - ${kind}`, cols)
   out += sep('-', cols)
   out += line('', cols)
-  out += center(`>>> ${orderLabel(order)} <<<`, cols)
+  out += line(`Pedido ${orderLabel(order)}`, cols)
   out += line(formatShortDate(dt), cols)
   out += line(`Cliente: ${order.customerName}`.slice(0, cols), cols)
   out += line('', cols)
@@ -136,6 +132,7 @@ export function buildChurrasqueiraText(order: Order, storeName = 'MeuCardapio', 
   out += sep('-', cols)
   out += center(`CUPOM CHURRASQUEIRA - ${kind}`, cols)
   out += sep('-', cols)
+  out += line('', cols)
   out += center(`>>> ${orderLabel(order)} <<<`, cols)
   out += line(formatShortDate(dt), cols)
   out += line(`Cliente: ${order.customerName}`.slice(0, cols), cols)
@@ -220,7 +217,9 @@ function bytesToBase64(bytes: number[]): string {
 export function buildEscPosBase64(order: Order, storeName = 'MeuCardapio'): string {
   const text = buildBothAscii(order, storeName)
   const bytes = [0x1b, 0x40, ...asciiBytes(text), 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]
-  return bytesToBase64(bytes)
+  const url = `rawbt:base64,${bytesToBase64(bytes)}`
+  window.location.href = url
+  return url
 }
 
 export function buildRawBtUrl(order: Order, storeName = 'MeuCardapio'): string {
@@ -241,7 +240,7 @@ export function printBothViaRawBt(order: Order, storeName = 'MeuCardapio', motob
   return url
 }
 
-/** Imprime todos os targets habilitados via RawBT. */
+/** Imprime todos os targets via RawBT. */
 export function printAllViaRawBt(order: Order, storeName = 'MeuCardapio', motoboy = '', targets: ('kitchen' | 'churrasqueira' | 'delivery')[] = ['kitchen', 'delivery'], cols?: number): string {
   const c = cols ?? RECEIPT_COLS
   const texts = targets.map((t) => {
@@ -259,14 +258,104 @@ export function printAllViaRawBt(order: Order, storeName = 'MeuCardapio', motobo
 
 /** Texto sem acentos para impressora SPP barata via base64. */
 export function buildBothEscPosBase64(order: Order, storeName = 'MeuCardapio', motoboy = ''): string {
-  const text = buildBothAscii(order, storeName, motoboy)
+  const text = buildBothAscii(order, storeName)
   const bytes = [0x1b, 0x40, ...asciiBytes(text), 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]
-  return bytesToBase64(bytes)
+  const url = `rawbt:base64,${bytesToBase64(bytes)}`
+  window.location.href = url
+  return url
+}
+
+/** Builder único de cupom de pedido (cozinha/churrasqueira/entrega unificados). */
+export function buildOrderReceiptText(order: Order, storeName = 'MeuCardapio', cols = RECEIPT_COLS): string {
+  const dt = new Date(order.createdAt)
+  const isPickup = order.deliveryType === 'pickup'
+  const items = order.items || []
+  const subtotal = order.subtotal ?? items.reduce((s, i) => s + (i.price * i.quantity), 0)
+  const deliveryFee = order.deliveryFee ?? (isPickup ? 0 : 0)
+  const discount = order.discount ?? 0
+  const total = order.total ?? (subtotal - discount + deliveryFee)
+
+  const out: string[] = []
+  const line = (text = '') => out.push(text.slice(0, cols))
+  const sep = (char = '-') => out.push(char.repeat(cols))
+  const center = (text: string) => {
+    const t = text.slice(0, cols)
+    const pad = Math.max(0, Math.floor((cols - t.length) / 2))
+    out.push(' '.repeat(pad) + t)
+  }
+  const leftRight = (left: string, right: string) => {
+    const r = right.slice(0, cols)
+    const space = Math.max(1, cols - left.length - r.length)
+    out.push(`${left.slice(0, cols - r.length - 1)}${' '.repeat(space)}${r}`)
+  }
+  const wrap = (text: string, prefix = '') => {
+    const width = cols - prefix.length
+    const words = text.split(' ')
+    let cur = ''
+    for (const w of words) {
+      const next = cur ? `${cur} ${w}` : w
+      if (next.length > width) { out.push(`${prefix}${cur}\n`); cur = w }
+      else cur = next
+    }
+    if (cur) out.push(`${prefix}${cur}\n`)
+  }
+
+  // Header
+  out += center(storeName.toUpperCase(), cols)
+  out += sep('=', cols)
+  out += center(`***  ${orderLabel(order)}  ***`, cols)
+  out += line(formatShortDate(dt), cols)
+  if (order.estimatedTimeMin || order.estimatedTimeMax) {
+    const min = order.estimatedTimeMin
+    const max = order.estimatedTimeMax
+    out += line(`Previsão: ${min}${max ? ` a ${max}` : ''} min`, cols)
+  }
+  out += sep('-', cols)
+
+  // Cliente
+  out += line(order.customerName.slice(0, cols), cols)
+  if (!isPickup && order.deliveryAddress) {
+    const a = order.deliveryAddress
+    out += wrap(`${a.street}, ${a.number}`, '', cols)
+    if (a.complement) out += wrap(`Compl.: ${a.complement}`, '', cols)
+    if (a.reference) out += wrap(`Ref: ${a.reference}`, '', cols)
+    out += wrap(`${a.neighborhood} - ${a.city}`, '', cols)
+  } else if (isPickup) {
+    out += line('Retirada no local', cols)
+  }
+  out += sep('-', cols)
+
+  // Itens
+  for (const item of items) {
+    out += wrap(`${item.quantity}x ${item.productName}`, '', cols)
+    out += leftRight('', money(item.price * item.quantity), cols)
+    if (item.flavors?.length) out += wrap(item.flavors.join(' + '), '  ', cols)
+    if (item.notes) out += wrap(`Obs: ${item.notes}`, '  ', cols)
+  }
+  out += sep('-', cols)
+
+  // Pagamento
+  const isPaid = order.paymentStatus === 'paid' || order.paymentStatus === 'approved'
+  out += line(`Pagamento: ${paymentLabel(order.paymentMethod)} - ${isPaid ? 'PAGO' : 'PENDENTE'}`, cols)
+  out += sep('-', cols)
+
+  // Resumo financeiro
+  out += leftRight('Subtotal', money(subtotal), cols)
+  if (!isPickup) out += leftRight('Entrega', money(deliveryFee), cols)
+  if (discount > 0) out += leftRight('Desconto', `-${money(discount)}`, cols)
+  out += leftRight('TOTAL', money(total), cols)
+  out += leftRight('Valor a cobrar', money(total - (order.paymentStatus === 'paid' || order.paymentStatus === 'approved' ? total : 0)), cols)
+  out += sep('-', cols)
+
+  out += center('Obrigado pela preferência!', cols)
+  out += line('', cols)
+  out += line('', cols)
+  return out.join('\n')
 }
 
 /** Metadados do relatório diário. */
 export interface DaySummaryMeta {
-  /** Rótulo do período, ex.: 'Hoje', 'Semana', 'Personalizado'. */
+  /** Rótulo do período, ex.: 'Hoje', 'Semana', 'Mês'. */
   periodLabel?: string
   /** Intervalo formatado, ex.: '02/12/2026 00:00 - 02/12/2026 23:59'. */
   rangeLabel?: string
