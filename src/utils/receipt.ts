@@ -15,7 +15,7 @@ export const PRINT_COLS_80 = 40
 
 /** Retorna as colunas corretas para a largura de papel configurada. */
 export function getCols(paperWidth?: '58' | '80'): { receipt: number; print: number } {
-  if (paperWidth === '80') return { receipt: RECEIT_COLS_80, print: PRINT_COLS_80 }
+  if (paperWidth === '80') return { receipt: RECEIPT_COLS_80, print: PRINT_COLS_80 }
   return { receipt: RECEIPT_COLS, print: PRINT_COLS }
 }
 
@@ -49,8 +49,8 @@ function wrap(text: string, prefix = '', cols = RECEIPT_COLS): string {
   let out = ''
   let current = ''
   for (const w of words) {
-    const next = current ? `${current} ${w}` : w
-    if (next.length > width) { out.push(`${prefix}${current}\n`); current = w }
+    const next = current ? `${cur} ${w}` : w
+    if (next.length > width) { out.push(`${prefix}${cur}\n`); cur = w }
     else cur = next
   }
   if (cur) out.push(`${prefix}${cur}\n`)
@@ -217,9 +217,7 @@ function bytesToBase64(bytes: number[]): string {
 export function buildEscPosBase64(order: Order, storeName = 'MeuCardapio'): string {
   const text = buildBothAscii(order, storeName)
   const bytes = [0x1b, 0x40, ...asciiBytes(text), 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]
-  const url = `rawbt:base64,${bytesToBase64(bytes)}`
-  window.location.href = url
-  return url
+  return bytesToBase64(bytes)
 }
 
 export function buildRawBtUrl(order: Order, storeName = 'MeuCardapio'): string {
@@ -260,9 +258,7 @@ export function printAllViaRawBt(order: Order, storeName = 'MeuCardapio', motobo
 export function buildBothEscPosBase64(order: Order, storeName = 'MeuCardapio', motoboy = ''): string {
   const text = buildBothAscii(order, storeName)
   const bytes = [0x1b, 0x40, ...asciiBytes(text), 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]
-  const url = `rawbt:base64,${bytesToBase64(bytes)}`
-  window.location.href = url
-  return url
+  return bytesToBase64(bytes)
 }
 
 /** Builder único de cupom de pedido (cozinha/churrasqueira/entrega unificados). */
@@ -294,10 +290,10 @@ export function buildOrderReceiptText(order: Order, storeName = 'MeuCardapio', c
     let cur = ''
     for (const w of words) {
       const next = cur ? `${cur} ${w}` : w
-      if (next.length > width) { out.push(`${prefix}${cur}\n`); cur = w }
+      if (next.length > width) { out.push(`${prefix}${cur}`); cur = w }
       else cur = next
     }
-    if (cur) out.push(`${prefix}${cur}\n`)
+    if (cur) out.push(`${prefix}${cur}`)
   }
 
   // Header
@@ -355,7 +351,7 @@ export function buildOrderReceiptText(order: Order, storeName = 'MeuCardapio', c
 
 /** Metadados do relatório diário. */
 export interface DaySummaryMeta {
-  /** Rótulo do período, ex.: 'Hoje', 'Semana', 'Mês'. */
+  /** Rótulo do período, ex.: 'Hoje', 'Semana', 'Personalizado'. */
   periodLabel?: string
   /** Intervalo formatado, ex.: '02/12/2026 00:00 - 02/12/2026 23:59'. */
   rangeLabel?: string
