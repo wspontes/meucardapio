@@ -65,6 +65,12 @@ function paymentLabel(method: string): string {
   return method
 }
 
+function deliveryPaymentLine(order: Order): string {
+  if (order.paymentMethod === 'pix') return 'PIX - PAGO'
+  const where = order.deliveryType === 'pickup' ? 'NA RETIRADA' : 'NA ENTREGA'
+  return `${paymentLabel(order.paymentMethod)} - PAGAR ${where}`
+}
+
 function formatShortDate(d: Date): string {
   return `${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
 }
@@ -83,7 +89,6 @@ function itemsBlock(order: Order, withDetails: boolean, withItemNotes = false, c
   return out
 }
 
-/** Cupom 1 — cozinha: sem endereço, sem valores. Foco no preparo. */
 export function buildKitchenText(order: Order, storeName = 'MeuCardapio', cols = RECEIPT_COLS): string {
   const dt = new Date(order.createdAt)
   const kind = order.deliveryType === 'pickup' ? 'RETIRADA' : 'ENTREGA'
@@ -109,7 +114,6 @@ export function buildKitchenText(order: Order, storeName = 'MeuCardapio', cols =
   return out
 }
 
-/** Cupom da churrasqueira: igual à cozinha (sem endereço/valores, foco no preparo). */
 export function buildChurrasqueiraText(order: Order, storeName = 'MeuCardapio', cols = RECEIPT_COLS): string {
   const dt = new Date(order.createdAt)
   const kind = order.deliveryType === 'pickup' ? 'RETIRADA' : 'ENTREGA'
@@ -135,7 +139,6 @@ export function buildChurrasqueiraText(order: Order, storeName = 'MeuCardapio', 
   return out
 }
 
-/** Cupom 2 — entrega/motoboy: endereço, pagamento e total. */
 export function buildDeliveryText(order: Order, storeName = 'MeuCardapio', motoboy = '', cols = RECEIPT_COLS): string {
   const dt = new Date(order.createdAt)
   const isPickup = order.deliveryType === 'pickup'
@@ -179,7 +182,6 @@ export function buildDeliveryText(order: Order, storeName = 'MeuCardapio', motob
   return out
 }
 
-/** Os dois cupons em sequência para uma única impressão (rasgar no meio). */
 export function buildBothText(order: Order, storeName = 'MeuCardapio', motoboy = '', cols = RECEIPT_COLS): string {
   return buildKitchenText(order, storeName, cols) + buildDeliveryText(order, storeName, motoboy, cols)
 }
@@ -200,7 +202,6 @@ function bytesToBase64(bytes: number[]): string {
   return btoa(bin)
 }
 
-/** Pacote ESC/POS mínimo: INIT + texto + avanço + corte. */
 export function buildEscPosBase64(order: Order, storeName = 'MeuCardapio'): string {
   const text = buildBothAscii(order, storeName)
   const bytes = [0x1b, 0x40, ...asciiBytes(text), 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]
@@ -213,21 +214,18 @@ export function buildRawBtUrl(order: Order, storeName = 'MeuCardapio'): string {
   return `rawbt:base64,${buildEscPosBase64(order, storeName)}`
 }
 
-/** Abre o RawBT. Precisa ser chamado de um clique do usuário. */
 export function printViaRawBt(order: Order, storeName = 'MeuCardapio'): string {
   const url = buildRawBtUrl(order, storeName)
   window.location.href = url
   return url
 }
 
-/** Imprime os dois cupons via RawBT. */
 export function printBothViaRawBt(order: Order, storeName = 'MeuCardapio', motoboy = ''): string {
   const url = `rawbt:base64,${buildBothEscPosBase64(order, storeName, motoboy)}`
   window.location.href = url
   return url
 }
 
-/** Imprime todos os targets via RawBT. */
 export function printAllViaRawBt(order: Order, storeName = 'MeuCardapio', motoboy = '', targets: ('kitchen' | 'churrasqueira' | 'delivery')[] = ['kitchen', 'delivery'], cols?: number): string {
   const c = cols ?? RECEIPT_COLS
   const texts = targets.map((t) => {
@@ -243,14 +241,14 @@ export function printAllViaRawBt(order: Order, storeName = 'MeuCardapio', motobo
   return url
 }
 
-/** Texto sem acentos para impressora SPP barata via base64. */
 export function buildBothEscPosBase64(order: Order, storeName = 'MeuCardapio', motoboy = ''): string {
   const text = buildBothAscii(order, storeName)
   const bytes = [0x1b, 0x40, ...asciiBytes(text), 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]
-  return bytesToBase64(bytes)
+  const url = `rawbt:base64,${bytesToBase64(bytes)}`
+  window.location.href = url
+  return url
 }
 
-/** Builder único de cupom de pedido (cozinha/churrasqueira/entrega unificados). */
 export function buildOrderReceiptText(order: Order, storeName = 'MeuCardapio', cols = RECEIPT_COLS): string {
   const dt = new Date(order.createdAt)
   const isPickup = order.deliveryType === 'pickup'
@@ -303,8 +301,8 @@ export function buildOrderReceiptText(order: Order, storeName = 'MeuCardapio', c
     const a = order.deliveryAddress
     out.push(wrap(`${a.street}, ${a.number}`, '', cols))
     if (a.complement) out.push(wrap(`Compl.: ${a.complement}`, '', cols))
-    if (a.reference) out += wrap(`Ref: ${a.reference}`, '', cols)
-    out += wrap(`${a.neighborhood} - ${a.city}`, '', cols)
+    if (a.reference) out.push(wrap(`Ref: ${a.reference}`, '', cols))
+    out.push(wrap(`${a.neighborhood} - ${a.city}`, '', cols))
   } else if (isPickup) {
     out.push(line('Retirada no local', cols))
   }
@@ -345,9 +343,6 @@ export interface DaySummaryMeta {
   generatedAt?: Date
 }
 
-/**
- * Relatório "como foi o dia" (fechamento) para impressão.
- */
 export function buildDaySummaryText(orders: Order[], storeName = 'MeuCardapio', meta: DaySummaryMeta = {}, cols = RECEIPT_COLS): string {
   const list = orders || []
   const delivered = list.filter((o) => o.status === 'delivered')
@@ -473,7 +468,6 @@ export function printTextViaRawBt(text: string): string {
   return url
 }
 
-/** Cupom único (recibo) para impressão via navegador. */
 export function buildReceiptText(order: Order, storeName = 'MeuCardapio'): string {
   let out = ''
   out += center(storeName.toUpperCase())
