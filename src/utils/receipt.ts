@@ -286,55 +286,55 @@ export function buildOrderReceiptText(order: Order, storeName = 'MeuCardapio', c
   }
 
   // Header
-  out += center(storeName.toUpperCase(), cols)
-  out += sep('=')
-  out += center(`***  ${orderLabel(order)}  ***`, cols)
-  out += line(formatShortDate(dt), cols)
+  out.push(center(storeName.toUpperCase(), cols))
+  out.push(sep('='))
+  out.push(center(`***  ${orderLabel(order)}  ***`, cols))
+  out.push(line(formatShortDate(dt), cols))
   if (order.estimatedTimeMin || order.estimatedTimeMax) {
     const min = order.estimatedTimeMin
     const max = order.estimatedTimeMax
-    out += line(`Previsão: ${min}${max ? ` a ${max}` : ''} min`, cols)
+    out.push(line(`Previsão: ${min}${max ? ` a ${max}` : ''} min`, cols))
   }
-  out += sep('-', cols)
+  out.push(sep('-', cols))
 
   // Cliente
-  out += line(order.customerName.slice(0, cols), cols)
+  out.push(line(order.customerName.slice(0, cols), cols))
   if (!isPickup && order.deliveryAddress) {
     const a = order.deliveryAddress
-    out += wrap(`${a.street}, ${a.number}`, '', cols)
-    if (a.complement) out += wrap(`Compl.: ${a.complement}`, '', cols)
+    out.push(wrap(`${a.street}, ${a.number}`, '', cols))
+    if (a.complement) out.push(wrap(`Compl.: ${a.complement}`, '', cols))
     if (a.reference) out += wrap(`Ref: ${a.reference}`, '', cols)
     out += wrap(`${a.neighborhood} - ${a.city}`, '', cols)
   } else if (isPickup) {
-    out += line('Retirada no local', cols)
+    out.push(line('Retirada no local', cols))
   }
-  out += sep('-', cols)
+  out.push(sep('-', cols))
 
   // Itens
   for (const item of items) {
-    out += wrap(`${item.quantity}x ${item.productName}`, '', cols)
-    out += leftRight('', money(item.price * item.quantity), cols)
-    if (item.flavors?.length) out += wrap(item.flavors.join(' + '), '  ', cols)
-    if (item.notes) out += wrap(`Obs: ${item.notes}`, '  ', cols)
+    out.push(wrap(`${item.quantity}x ${item.productName}`, '', cols))
+    out.push(leftRight('', money(item.price * item.quantity), cols))
+    if (item.flavors?.length) out.push(wrap(item.flavors.join(' + '), '  ', cols))
+    if (item.notes) out.push(wrap(`Obs: ${item.notes}`, '  ', cols))
   }
-  out += sep('-', cols)
+  out.push(sep('-', cols))
 
   // Pagamento
   const isPaid = order.paymentStatus === 'paid' || order.paymentStatus === 'approved'
-  out += line(`Pagamento: ${paymentLabel(order.paymentMethod)} - ${isPaid ? 'PAGO' : 'PENDENTE'}`, cols)
-  out += sep('-', cols)
+  out.push(line(`Pagamento: ${paymentLabel(order.paymentMethod)} - ${isPaid ? 'PAGO' : 'PENDENTE'}`, cols))
+  out.push(sep('-', cols))
 
   // Resumo financeiro
-  out += leftRight('Subtotal', money(subtotal), cols)
-  if (!isPickup) out += leftRight('Entrega', money(deliveryFee), cols)
-  if (discount > 0) out += leftRight('Desconto', `-${money(discount)}`, cols)
-  out += leftRight('TOTAL', money(total), cols)
-  out += leftRight('Valor a cobrar', money(total - (order.paymentStatus === 'paid' || order.paymentStatus === 'approved' ? total : 0)), cols)
-  out += sep('-', cols)
+  out.push(leftRight('Subtotal', money(subtotal), cols))
+  if (!isPickup) out.push(leftRight('Entrega', money(deliveryFee), cols))
+  if (discount > 0) out.push(leftRight('Desconto', `-${money(discount)}`, cols))
+  out.push(leftRight('TOTAL', money(total), cols))
+  out.push(leftRight('Valor a cobrar', money(total - (order.paymentStatus === 'paid' || order.paymentStatus === 'approved' ? total : 0)), cols))
+  out.push(sep('-', cols))
 
-  out += center('Obrigado pela preferência!', cols)
-  out += line('', cols)
-  out += line('', cols)
+  out.push(center('Obrigado pela preferência!', cols))
+  out.push(line('', cols))
+  out.push(line('', cols))
   return out.join('\n')
 }
 
