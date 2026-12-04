@@ -5,15 +5,9 @@ import { orderLabel } from './orderNumber'
 export const RECEIPT_COLS = 32
 export const RECEIPT_COLS_80 = 48
 
-/**
- * Colunas da impressão via navegador.
- * Menos colunas de propósito: papel de 58mm tem só 47,9mm imprimíveis;
- * menos colunas deixam cada caractere ~25% maior (mais "forte" no papel).
- */
 export const PRINT_COLS = 26
 export const PRINT_COLS_80 = 40
 
-/** Retorna as colunas corretas para a largura de papel configurada. */
 export function getCols(paperWidth?: '58' | '80'): { receipt: number; print: number } {
   if (paperWidth === '80') return { receipt: RECEIPT_COLS_80, print: PRINT_COLS_80 }
   return { receipt: RECEIPT_COLS, print: PRINT_COLS }
@@ -107,7 +101,7 @@ export function buildKitchenText(order: Order, storeName = 'MeuCardapio', cols =
   out += center(`CUPOM COZINHA - ${kind}`, cols)
   out += sep('-', cols)
   out += line('', cols)
-  out += line(`Pedido ${orderLabel(order)}`, cols)
+  out += center(`>>> ${orderLabel(order)} <<<`, cols)
   out += line(formatShortDate(dt), cols)
   out += line(`Cliente: ${order.customerName}`.slice(0, cols), cols)
   out += line('', cols)
@@ -217,7 +211,9 @@ function bytesToBase64(bytes: number[]): string {
 export function buildEscPosBase64(order: Order, storeName = 'MeuCardapio'): string {
   const text = buildBothAscii(order, storeName)
   const bytes = [0x1b, 0x40, ...asciiBytes(text), 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]
-  return bytesToBase64(bytes)
+  const url = `rawbt:base64,${bytesToBase64(bytes)}`
+  window.location.href = url
+  return url
 }
 
 export function buildRawBtUrl(order: Order, storeName = 'MeuCardapio'): string {
@@ -290,10 +286,10 @@ export function buildOrderReceiptText(order: Order, storeName = 'MeuCardapio', c
     let cur = ''
     for (const w of words) {
       const next = cur ? `${cur} ${w}` : w
-      if (next.length > width) { out.push(`${prefix}${cur}`); cur = w }
+      if (next.length > width) { out.push(`${prefix}${cur}\n`); cur = w }
       else cur = next
     }
-    if (cur) out.push(`${prefix}${cur}`)
+    if (cur) out.push(`${prefix}${cur}\n`)
   }
 
   // Header
@@ -351,22 +347,13 @@ export function buildOrderReceiptText(order: Order, storeName = 'MeuCardapio', c
 
 /** Metadados do relatório diário. */
 export interface DaySummaryMeta {
-  /** Rótulo do período, ex.: 'Hoje', 'Semana', 'Personalizado'. */
   periodLabel?: string
-  /** Intervalo formatado, ex.: '02/12/2026 00:00 - 02/12/2026 23:59'. */
   rangeLabel?: string
-  /** Data/hora de geração (padrão: agora). */
   generatedAt?: Date
 }
 
 /**
  * Relatório "como foi o dia" (fechamento) para impressão.
- *
- * - Só pedidos ENTREGUES (status 'delivered') contam como vendas (produtos + faturamento).
- * - `orders` já deve vir filtrado por período/loja (ex.: `filteredOrders` do Dashboard).
- * - `cancelled` NÃO conta como venda; é só informativo ("Cancelados").
- * - Produtos ordenados por quantidade, todos, sem limite; sem detalhes por pedido.
- * - Mesma estética da comanda (PrintArea), `cols` 58/80mm.
  */
 export function buildDaySummaryText(orders: Order[], storeName = 'MeuCardapio', meta: DaySummaryMeta = {}, cols = RECEIPT_COLS): string {
   const list = orders || []
@@ -384,7 +371,6 @@ export function buildDaySummaryText(orders: Order[], storeName = 'MeuCardapio', 
   const generated = meta.generatedAt ?? new Date()
   const generatedStr = `${generated.toLocaleDateString('pt-BR')} ${generated.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
 
-  // Formas de pagamento (entregues): count + % + valor
   const payCounts: Record<string, number> = {}
   const payTotals: Record<string, number> = {}
   for (const o of delivered) {
@@ -394,20 +380,16 @@ export function buildDaySummaryText(orders: Order[], storeName = 'MeuCardapio', 
   }
   const payKeys = Object.keys(payCounts).sort((a, b) => payCounts[b] - payCounts[a])
 
-  // Tipo de pedido
   const typeAgg = groupByType(delivered)
   const typeTotal = typeAgg.delivery + typeAgg.pickup
 
-  // Pico de horário (pedidos entregues por hora SP)
   const hours = groupByHour(delivered)
   let peakHour = 0
   for (let i = 1; i < hours.length; i++) if (hours[i] > hours[peakHour]) peakHour = i
   const hasOrders = hours.some((v) => v > 0)
 
-  // Produtos vendidos (só entregues, ignora cancelados internamente), ordenado por quantidade, todos
   const products = [...aggregateProducts(delivered)].sort((a, b) => (b.qty - a.qty) || (b.revenue - a.revenue) || a.name.localeCompare(b.name))
 
-  // Motoboy: entregas concluídas por motoboy (não retirada)
   const motoboyAgg: Record<string, { name: string; count: number; total: number }> = {}
   for (const o of delivered) {
     if (o.deliveryType === 'pickup') continue
@@ -430,7 +412,6 @@ export function buildDaySummaryText(orders: Order[], storeName = 'MeuCardapio', 
   out += line(`Gerado em: ${generatedStr}`, cols)
   out += sep('-', cols)
 
-  // RESUMO
   out += line('RESUMO', cols)
   out += leftRight('Pedidos entregues', String(count), cols)
   out += leftRight('Cancelados', String(cancelledCount), cols)
@@ -438,7 +419,6 @@ export function buildDaySummaryText(orders: Order[], storeName = 'MeuCardapio', 
   out += leftRight('Itens vendidos', String(totalItems), cols)
   out += sep('-', cols)
 
-  // FATURAMENTO
   out += line('FATURAMENTO', cols)
   out += leftRight('Subtotal', money(subtotalSum), cols)
   out += leftRight('Entrega', money(deliverySum), cols)
@@ -446,7 +426,6 @@ export function buildDaySummaryText(orders: Order[], storeName = 'MeuCardapio', 
   out += leftRight('TOTAL', money(totalSum), cols)
   out += sep('-', cols)
 
-  // FORMAS DE PAGAMENTO
   out += line('FORMAS DE PAGAMENTO', cols)
   if (payKeys.length === 0) {
     out += line('Nenhum pagamento no periodo', cols)
@@ -459,14 +438,12 @@ export function buildDaySummaryText(orders: Order[], storeName = 'MeuCardapio', 
   }
   out += sep('-', cols)
 
-  // TIPO DE PEDIDO
   out += line('TIPO DE PEDIDO', cols)
   out += leftRight('Entrega', `${typeAgg.delivery}${typeTotal ? ` (${Math.round((typeAgg.delivery / typeTotal) * 100)}%)` : ''}`, cols)
   out += leftRight('Retirada', `${typeAgg.pickup}${typeTotal ? ` (${Math.round((typeAgg.pickup / typeTotal) * 100)}%)` : ''}`, cols)
   if (hasOrders) out += line(`Pico de horario: ${peakHour}h`, cols)
   out += sep('-', cols)
 
-  // PRODUTOS VENDIDOS (todos, por quantidade)
   out += line('PRODUTOS VENDIDOS', cols)
   if (products.length === 0) {
     out += line('Nenhum produto vendido', cols)
@@ -480,7 +457,6 @@ export function buildDaySummaryText(orders: Order[], storeName = 'MeuCardapio', 
   }
   out += sep('-', cols)
 
-  // MOTOBOY
   if (motoboys.length > 0) {
     out += line('MOTOBOY', cols)
     for (const m of motoboys) {
