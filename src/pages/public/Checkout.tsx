@@ -138,6 +138,8 @@ export default function Checkout() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    // Evita envio duplo caso o cliente clique várias vezes
+    if (submitting || submitted) return
     if (!status.isOpen) {
       setShowHoursModal(true)
       return
@@ -410,7 +412,7 @@ export default function Checkout() {
                 <span>{error}</span>
               </div>
             )}
-            <Button type="submit" className="w-full" size="lg" disabled={!status.isOpen || !paymentMethod || !form.name || !form.lastName || form.whatsappDigits.length < 10 || (deliveryType === 'delivery' && (!form.street || !form.number || !form.neighborhood))} loading={submitting}>
+            <Button type="submit" className="w-full" size="lg" disabled={submitting || submitted || !status.isOpen || !paymentMethod || !form.name || !form.lastName || form.whatsappDigits.length < 10 || (deliveryType === 'delivery' && (!form.street || !form.number || !form.neighborhood))} loading={submitting}>
               {submitting ? 'Finalizando...' : `Confirmar Pedido - ${formatCurrency(orderTotal)}`}
             </Button>
           </div>
