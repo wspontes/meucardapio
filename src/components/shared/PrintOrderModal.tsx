@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Printer, Copy, XCircle } from 'lucide-react'
+import { Printer, Copy, XCircle, Check } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { PrintArea } from '@/components/shared/PrintArea'
 import { useSettings } from '@/hooks'
