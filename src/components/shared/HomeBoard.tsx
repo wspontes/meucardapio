@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSettings } from '@/hooks'
 import { useProducts } from '@/hooks'
-import { ProductModal } from './ProductModal'
+import { ProductDetailModal } from './ProductDetailModal'
 import type { Product } from '@/types'
 
 export function HomeBoard() {
@@ -94,7 +94,7 @@ export function HomeBoard() {
       </div>
     </div>
     {selectedProduct && (
-      <ProductModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
+      <ProductDetailModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
     )}
     </>
   )

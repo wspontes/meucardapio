@@ -5,7 +5,7 @@ import { Button } from '@/components/ui'
 import { CategoryCard, ProductCard, ProductCardSkeleton, CategorySkeleton } from '@/components/shared'
 import { HomeBoard } from '@/components/shared/HomeBoard'
 import { StoreStatusLine } from '@/components/shared/StoreStatusLine'
-import { ProductModal } from '@/components/shared/ProductModal'
+import { ProductDetailModal } from '@/components/shared/ProductDetailModal'
 import { OperatingHoursModal } from '@/components/shared/OperatingHoursModal'
 import { useCategories, useProducts, useSettings, useBusinessStatus } from '@/hooks'
 import { useCart } from '@/contexts/CartContext'
@@ -349,7 +349,7 @@ export default function Menu() {
       )}
 
       {showProductModal && linkedProduct && (
-        <ProductModal product={linkedProduct} onClose={() => setShowProductModal(false)} />
+        <ProductDetailModal product={linkedProduct} onClose={() => setShowProductModal(false)} />
       )}
       <OperatingHoursModal
         isOpen={showHoursModal}
