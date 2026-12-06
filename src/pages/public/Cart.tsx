@@ -22,9 +22,8 @@ export default function Cart() {
     setCouponError('')
     setCouponLoading(true)
     try {
-      const all = await couponsService.getAll()
-      const coupon = all.find((c) => c.code === couponInput.trim().toUpperCase() && c.active)
-      if (!coupon) { setCouponError('Cupom inválido ou expirado'); setCouponLoading(false); return }
+      const coupon = await couponsService.getByCode(couponInput.trim().toUpperCase())
+      if (!coupon || !coupon.active) { setCouponError('Cupom inválido ou expirado'); setCouponLoading(false); return }
 
       const expiry = coupon.expiresAt instanceof Timestamp ? coupon.expiresAt.toDate() : coupon.expiresAt instanceof Date ? coupon.expiresAt : new Date(String(coupon.expiresAt))
       if (expiry < new Date()) { setCouponError('Cupom expirado'); setCouponLoading(false); return }

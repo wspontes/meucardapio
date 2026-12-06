@@ -223,8 +223,7 @@ export default function Checkout() {
 
       if (state.couponCode) {
         try {
-          const allCoupons = await couponsService.getAll()
-          const coupon = allCoupons.find((c) => c.code === state.couponCode)
+          const coupon = await couponsService.getByCode(state.couponCode)
           if (coupon) {
             await couponsService.update(coupon.id, { usedCount: (coupon.usedCount || 0) + 1 })
           }

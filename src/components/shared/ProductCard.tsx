@@ -38,11 +38,13 @@ export function ProductCard({ product, className, viewMode = 'grid' }: ProductCa
       {showAccompanimentModal && (
         <AccompanimentSelectionModal product={product} onClose={() => setShowAccompanimentModal(false)} />
       )}
-      <OperatingHoursModal
-        isOpen={showHoursModal}
-        onClose={() => setShowHoursModal(false)}
-        message={status.message}
-      />
+      {showHoursModal && (
+        <OperatingHoursModal
+          isOpen={showHoursModal}
+          onClose={() => setShowHoursModal(false)}
+          message={status.message}
+        />
+      )}
     </>
   )
 
