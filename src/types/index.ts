@@ -152,6 +152,8 @@ export interface Order {
   motoboyId?: string
   motoboyName?: string
   claimedAt?: string
+  /** Momento em que o pedido foi marcado como entregue. Usado nos stats por motoboy (fallback: updatedAt → createdAt). */
+  deliveredAt?: string
   rating?: {
     stars: number
     comment?: string

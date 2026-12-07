@@ -101,6 +101,7 @@ export default function OrdersAdmin() {
     const nextStatus = statuses[currentIndex + 1]
     const updateData: Record<string, unknown> = { status: nextStatus }
     if (nextStatus === 'received') updateData.paymentStatus = 'paid'
+    if (nextStatus === 'delivered') updateData.deliveredAt = new Date().toISOString()
     await ordersService.update(orderId, updateData as Partial<Order>)
     if (nextStatus === 'accepted') {
       const msgAccepted = `Olá ${order.customerName}! Seu pedido foi ACEITO e já está em preparação. Obrigado por escolher!`

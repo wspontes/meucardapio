@@ -3,5 +3,6 @@ export { formatCurrency, formatPhone, formatDate, formatTime, formatDateTime } f
 export { isJuiceProduct } from './is-juice-product'
 export { isAccompanimentProduct, getAccompanimentOptions } from './is-accompaniment-product'
 export { formatOrderNumber, orderLabel } from './orderNumber'
+export { deliveryDate, filterDelivered, summarizeDeliveries, groupDeliveriesByMotoboy, type DeliverySummary } from './deliveryStats'
 export { printOrder } from './printOrder'
 export { buildKitchenText, buildDeliveryText, buildBothText, buildReceiptText, buildBothAscii, buildBothEscPosBase64, printBothViaRawBt, buildEscPosBase64, buildRawBtUrl, printViaRawBt, RECEIPT_COLS, PRINT_COLS } from './receipt'

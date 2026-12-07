@@ -1,12 +1,15 @@
 import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
-import { ArrowLeft, Bike, Plus, Trash2, Phone, ExternalLink } from 'lucide-react'
+import { ArrowLeft, Bike, Plus, Trash2, Phone, ExternalLink, Package, Coins } from 'lucide-react'
 import { Button, Input } from '@/components/ui'
-import { motoboysService } from '@/services'
+import { motoboysService, ordersService } from '@/services'
 import { db } from '@/firebase/config'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreGuard } from '@/components/shared/StoreGuard'
-import type { Motoboy } from '@/types'
+import { formatCurrency } from '@/utils'
+import { getPeriodRange } from '@/utils/dashboardMetrics'
+import { filterDelivered, summarizeDeliveries, groupDeliveriesByMotoboy } from '@/utils/deliveryStats'
+import type { Motoboy, Order } from '@/types'
 
 export default function MotoboysAdmin() {
   const { slug } = useParams<{ slug: string }>()
@@ -18,7 +21,48 @@ export default function MotoboysAdmin() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<Partial<Motoboy>>({ name: '', phone: '', active: true })
   const [saving, setSaving] = useState(false)
+  const [dateRange, setDateRange] = useState<'today' | 'yesterday' | 'week' | 'month' | 'custom'>('today')
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
+  const [periodOrders, setPeriodOrders] = useState<Order[]>([])
+  const [ordersLoading, setOrdersLoading] = useState(true)
   const { showToast } = useToast()
+
+  // Pedidos do período (1 consulta pontual por troca de período, igual ao Dashboard)
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      setOrdersLoading(true)
+      try {
+        const now = new Date()
+        const custom = dateRange === 'custom' && customStart && customEnd
+          ? { start: new Date(customStart + 'T00:00:00'), end: new Date(customEnd + 'T23:59:59') }
+          : undefined
+        const cur = getPeriodRange(dateRange, now, 0, custom)
+        const prev = dateRange === 'custom'
+          ? { start: new Date(0), end: new Date(0) }
+          : getPeriodRange(dateRange, now, -1)
+        let scoped: Order[]
+        try {
+          scoped = await ordersService.getByDateRange(prev.start.toISOString(), cur.end.toISOString())
+        } catch {
+          // Fallback enquanto o índice composto (storeId + createdAt) não é criado.
+          const all = await ordersService.getAll()
+          scoped = all.filter((o) => {
+            const t = new Date(o.createdAt).getTime()
+            return t >= prev.start.getTime() && t < cur.end.getTime()
+          })
+        }
+        if (!cancelled) setPeriodOrders(scoped)
+      } catch {
+        if (!cancelled) setPeriodOrders([])
+      } finally {
+        if (!cancelled) setOrdersLoading(false)
+      }
+    }
+    void load()
+    return () => { cancelled = true }
+  }, [dateRange, customStart, customEnd])
 
   const loadMotoboys = async () => {
     setLoading(true)
@@ -95,6 +139,17 @@ export default function MotoboysAdmin() {
     )
   }
 
+  // Stats de entregas do período (somente delivery, com ou sem motoboy no card total)
+  const now = new Date()
+  const custom = dateRange === 'custom' && customStart && customEnd
+    ? { start: new Date(customStart + 'T00:00:00'), end: new Date(customEnd + 'T23:59:59') }
+    : undefined
+  const curRange = getPeriodRange(dateRange, now, 0, custom)
+  const deliveredInPeriod = filterDelivered(periodOrders, curRange)
+  const totals = summarizeDeliveries(deliveredInPeriod)
+  const byMotoboy = groupDeliveriesByMotoboy(deliveredInPeriod)
+  const unassignedCount = (byMotoboy.get('') || []).length
+
   return (
     <div className="pb-20">
       <div className="mb-6 flex items-center justify-between">
@@ -124,13 +179,86 @@ export default function MotoboysAdmin() {
       </div>
 
       {formMode === 'list' && (
+        <>
+          {/* Filtro de período (mesmo padrão do Dashboard) */}
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex w-full gap-1 rounded-lg border border-border bg-surface p-1 sm:w-auto" role="group" aria-label="Período das entregas">
+              {([
+                { key: 'today', label: 'Hoje' },
+                { key: 'yesterday', label: 'Ontem' },
+                { key: 'week', label: 'Semana' },
+                { key: 'month', label: 'Mês' },
+                { key: 'custom', label: 'Personalizado' },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.key}
+                  onClick={() => setDateRange(opt.key)}
+                  aria-pressed={dateRange === opt.key}
+                  className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:flex-none ${
+                    dateRange === opt.key ? 'bg-accent text-white' : 'text-muted hover:bg-surface-hover hover:text-brand-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {dateRange === 'custom' && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={customStart}
+                  onChange={(e) => setCustomStart(e.target.value)}
+                  className="rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-brand-white"
+                />
+                <span className="text-xs text-muted">até</span>
+                <input
+                  type="date"
+                  value={customEnd}
+                  onChange={(e) => setCustomEnd(e.target.value)}
+                  className="rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-brand-white"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Card resumo: total de entregas + valor no período */}
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <div className="flex items-center gap-2 text-muted">
+                <Package size={14} className="text-accent" />
+                <span className="text-xs font-medium uppercase tracking-wide">Entregas no período</span>
+              </div>
+              <p className="mt-1.5 text-2xl font-bold text-brand-white">
+                {ordersLoading ? '…' : totals.count}
+              </p>
+              {unassignedCount > 0 && (
+                <p className="mt-0.5 text-[11px] text-muted">{unassignedCount} sem motoboy atribuído</p>
+              )}
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <div className="flex items-center gap-2 text-muted">
+                <Coins size={14} className="text-green-400" />
+                <span className="text-xs font-medium uppercase tracking-wide">Valor das entregas</span>
+              </div>
+              <p className="mt-1.5 text-2xl font-bold text-green-400">
+                {ordersLoading ? '…' : formatCurrency(totals.totalFee)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted">Somatório do frete — 100% do motoboy</p>
+            </div>
+          </div>
+        </>
+      )}
+
+      {formMode === 'list' && (
         <div className="space-y-3">
           {motoboys.length === 0 ? (
             <div className="rounded-xl border border-border bg-surface p-10 text-center mt-4">
               <p className="text-muted">Nenhum motoboy cadastrado</p>
             </div>
           ) : (
-            motoboys.map((m) => (
+            motoboys.map((m) => {
+              const stats = summarizeDeliveries(byMotoboy.get(m.id) || [])
+              return (
               <div key={m.id} className="rounded-xl border border-border bg-surface p-3.5 md:p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -144,7 +272,13 @@ export default function MotoboysAdmin() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3">
+                    <div className="hidden sm:block text-right">
+                      <p className="text-sm font-semibold text-brand-white">
+                        {ordersLoading ? '…' : `${stats.count} ${stats.count === 1 ? 'entrega' : 'entregas'}`}
+                      </p>
+                      <p className="text-xs font-medium text-green-400">{formatCurrency(stats.totalFee)}</p>
+                    </div>
                     <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${m.active ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
                       {m.active ? 'Ativo' : 'Inativo'}
                     </span>
@@ -152,8 +286,20 @@ export default function MotoboysAdmin() {
                     <button onClick={() => handleDelete(m.id)} className="text-red-400 hover:text-red-300 transition-colors text-xs">Excluir</button>
                   </div>
                 </div>
+                {/* Stats no mobile (coluna da direita é oculta em telas pequenas) */}
+                <div className="mt-2 flex items-center gap-3 text-xs sm:hidden">
+                  <span className="flex items-center gap-1 text-brand-white">
+                    <Package size={12} className="text-accent" />
+                    {ordersLoading ? '…' : `${stats.count} ${stats.count === 1 ? 'entrega' : 'entregas'}`}
+                  </span>
+                  <span className="flex items-center gap-1 font-medium text-green-400">
+                    <Coins size={12} />
+                    {formatCurrency(stats.totalFee)}
+                  </span>
+                </div>
               </div>
-            ))
+              )
+            })
           )}
         </div>
       )}

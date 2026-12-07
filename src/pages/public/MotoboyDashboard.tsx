@@ -7,6 +7,8 @@ import { Button } from '@/components/ui'
 import { useStore } from '@/contexts/StoreContext'
 import { useSettings } from '@/hooks'
 import { formatCurrency, formatOrderNumber } from '@/utils'
+import { getPeriodRange } from '@/utils/dashboardMetrics'
+import { filterDelivered, summarizeDeliveries } from '@/utils/deliveryStats'
 import { calculateOptimizedRoute, buildWazeUrl, type RouteStop, type LatLng } from '@/utils/routeOptimizer'
 import type { Order, Motoboy } from '@/types'
 
@@ -46,6 +48,9 @@ export default function MotoboyDashboard() {
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
+  const [dateRange, setDateRange] = useState<'today' | 'yesterday' | 'week' | 'month' | 'custom'>('today')
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
   const [newCount, setNewCount] = useState(0)
   const [claimingId, setClaimingId] = useState<string | null>(null)
 
@@ -227,6 +232,7 @@ export default function MotoboyDashboard() {
     try {
       await updateDoc(doc(db, 'orders', orderId), {
         status: 'delivered',
+        deliveredAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       })
       try { navigator.vibrate?.([100]) } catch { /* ignore */ }
@@ -252,6 +258,19 @@ export default function MotoboyDashboard() {
   })
   const historyOrders = orders.filter((o) =>
     (o.status === 'delivered' || o.status === 'cancelled') && o.motoboyId === motoboy?.id && o.deliveryType !== 'pickup'
+  )
+
+  // Entregas DO MOTOBoy no período selecionado (só delivery; soma apenas o frete = valor dele)
+  const periodRange = getPeriodRange(
+    dateRange,
+    new Date(),
+    0,
+    dateRange === 'custom' && customStart && customEnd
+      ? { start: new Date(customStart + 'T00:00:00'), end: new Date(customEnd + 'T23:59:59') }
+      : undefined,
+  )
+  const myDeliveries = summarizeDeliveries(
+    filterDelivered(orders, periodRange).filter((o) => o.motoboyId === motoboy?.id),
   )
 
   const handleOptimizeRoute = async () => {
@@ -388,13 +407,57 @@ export default function MotoboyDashboard() {
         </div>
       )}
 
+      {/* Período das entregas (mesmo padrão do Dashboard) */}
+      <div className="mb-3 flex flex-wrap gap-1 rounded-lg border border-border bg-surface p-1" role="group" aria-label="Período das entregas">
+        {([
+          { key: 'today', label: 'Hoje' },
+          { key: 'yesterday', label: 'Ontem' },
+          { key: 'week', label: 'Semana' },
+          { key: 'month', label: 'Mês' },
+          { key: 'custom', label: 'Período' },
+        ] as const).map((opt) => (
+          <button
+            key={opt.key}
+            onClick={() => setDateRange(opt.key)}
+            aria-pressed={dateRange === opt.key}
+            className={`flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              dateRange === opt.key ? 'bg-accent text-white' : 'text-muted hover:bg-surface-hover hover:text-brand-white'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      {dateRange === 'custom' && (
+        <div className="mb-3 flex items-center gap-2">
+          <input
+            type="date"
+            value={customStart}
+            onChange={(e) => setCustomStart(e.target.value)}
+            className="rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-brand-white"
+          />
+          <span className="text-xs text-muted">até</span>
+          <input
+            type="date"
+            value={customEnd}
+            onChange={(e) => setCustomEnd(e.target.value)}
+            className="rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-brand-white"
+          />
+        </div>
+      )}
+
       {/* Stats */}
-      <div className="mb-6 grid grid-cols-2 gap-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-border bg-surface p-4 cursor-pointer hover:border-accent/50 transition-colors" onClick={() => setShowHistory(!showHistory)}>
-          <p className="text-xs text-muted mb-1">Entregas realizadas</p>
-          <p className="text-2xl font-bold text-green-400">{orders.filter((o) => o.status === 'delivered' && o.motoboyId === motoboy.id).length}</p>
+          <p className="text-xs text-muted mb-1">Entregas no período</p>
+          <p className="text-2xl font-bold text-green-400">{myDeliveries.count}</p>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4">
+          <p className="text-xs text-muted mb-1">Valor das entregas</p>
+          <p className="text-2xl font-bold text-green-400">{formatCurrency(myDeliveries.totalFee)}</p>
+          <p className="text-[10px] text-muted mt-0.5">Frete — seu por entrega</p>
+        </div>
+        <div className="col-span-2 sm:col-span-1 rounded-xl border border-border bg-surface p-4">
           <p className="text-xs text-muted mb-1">Pendentes</p>
           <p className="text-2xl font-bold text-accent">{activeOrders.length}</p>
         </div>
