@@ -70,17 +70,28 @@ export default function Checkout() {
     }
   }, [deliveryType, settings, state.deliveryFee, setDeliveryFee])
 
-  // Aplica taxa + tempo estimado de um bairro cadastrado (ou padrão). Reutilizado no CEP e ao voltar p/ entrega.
-  const applyNeighborhoodMatch = (neighborhood: string) => {
+  // Resolve taxa + tempo do bairro de forma SÍNCRONA (sem efeitos colaterais).
+  // Usado pelo onBlur do campo Bairro e revalidado no submit, para garantir que
+  // o frete gravado sempre corresponda ao bairro FINAL digitado pelo cliente.
+  const resolveNeighborhood = (neighborhood: string): { fee: number; timeMin: string; timeMax: string } | null => {
     const match = settings?.neighborhoods?.find((n) => n.name.toLowerCase() === (neighborhood || '').toLowerCase())
     if (match) {
-      setDeliveryFee(match.fee)
-      setForm((prev) => ({ ...prev, timeMin: String(match.estimatedTimeMin ?? ''), timeMax: String(match.estimatedTimeMax ?? '') }))
-    } else if (settings?.defaultDeliveryFee !== undefined) {
-      setDeliveryFee(settings.defaultDeliveryFee)
-      // Tempo padrão quando o bairro não está na lista
-      setForm((prev) => ({ ...prev, timeMin: '30', timeMax: '60' }))
+      return { fee: match.fee, timeMin: String(match.estimatedTimeMin ?? ''), timeMax: String(match.estimatedTimeMax ?? '') }
     }
+    if (settings?.defaultDeliveryFee !== undefined) {
+      // Tempo padrão quando o bairro não está na lista
+      return { fee: settings.defaultDeliveryFee, timeMin: '30', timeMax: '60' }
+    }
+    return null
+  }
+
+  // Aplica taxa + tempo estimado de um bairro cadastrado (ou padrão). Reutilizado no CEP,
+  // na edição manual do Bairro (onBlur) e ao voltar p/ entrega.
+  const applyNeighborhoodMatch = (neighborhood: string) => {
+    const resolved = resolveNeighborhood(neighborhood)
+    if (!resolved) return
+    setDeliveryFee(resolved.fee)
+    setForm((prev) => ({ ...prev, timeMin: resolved.timeMin, timeMax: resolved.timeMax }))
   }
 
   // Troca Entrega/Retirada. Voltar p/ entrega RESTAURA taxa+tempo; retirada zera frete SEM limpar endereço/tempo.
@@ -163,6 +174,14 @@ export default function Checkout() {
 
     setSubmitted(true)
     try {
+      // Revalida frete + tempo pelo bairro FINAL digitado: fecha o caso de o cliente
+      // consultar um CEP e depois editar o bairro/endereço manualmente sem o cálculo
+      // ser refeito (ex.: #189D, frete do CEP antigo persistia no pedido).
+      const resolved = deliveryType === 'delivery' ? resolveNeighborhood(form.neighborhood) : null
+      const finalFee = deliveryType === 'pickup' ? 0 : (resolved?.fee ?? state.deliveryFee)
+      if (resolved) setForm((prev) => ({ ...prev, timeMin: resolved.timeMin, timeMax: resolved.timeMax }))
+      if (finalFee !== state.deliveryFee) setDeliveryFee(finalFee)
+
       const orderData = {
         customerName: form.lastName ? `${form.name} ${form.lastName}` : form.name,
         customerPhone: '+55' + form.whatsappDigits,
@@ -177,14 +196,14 @@ export default function Checkout() {
         } : undefined,
         items: state.items.map(({ lineId: _omit, ...rest }) => rest),
         subtotal,
-        deliveryFee: deliveryType === 'pickup' ? 0 : state.deliveryFee,
+        deliveryFee: finalFee,
         discount,
-        total: deliveryType === 'pickup' ? subtotal - discount : total,
+        total: deliveryType === 'pickup' ? subtotal - discount : subtotal - discount + finalFee,
         paymentMethod: paymentMethod as 'pix' | 'card' | 'cash',
         paymentStatus: paymentMethod === 'pix' ? 'pending' as const : 'paid' as const,
         status: paymentMethod === 'pix' ? 'waitingPayment' as const : 'received' as const,
-        estimatedTimeMin: form.timeMin || undefined,
-        estimatedTimeMax: form.timeMax || undefined,
+        estimatedTimeMin: (resolved?.timeMin || form.timeMin) || undefined,
+        estimatedTimeMax: (resolved?.timeMax || form.timeMax) || undefined,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }
@@ -306,7 +325,7 @@ export default function Checkout() {
                   </div>
                   <div className="grid gap-4">
                     <Input label="Complemento" name="complement" placeholder="Apto, Bloco..." value={form.complement} onChange={(e) => setForm({ ...form, complement: e.target.value })} />
-                    <Input label="Bairro" name="neighborhood" placeholder="Seu bairro" value={form.neighborhood} onChange={(e) => setForm({ ...form, neighborhood: e.target.value })} required />
+                    <Input label="Bairro" name="neighborhood" placeholder="Seu bairro" value={form.neighborhood} onChange={(e) => setForm({ ...form, neighborhood: e.target.value })} onBlur={() => applyNeighborhoodMatch(form.neighborhood)} required />
                     <Input label="Cidade" name="city" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} required />
                   </div>
                   <Input label="Ponto de referência" name="reference" placeholder="Próximo a..." value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
